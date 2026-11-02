@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<ruleset name="WCBoost - Buy Now">
+	<description>Coding standards for WCBoost - Buy Now.</description>
+
+	<file>.</file>
+	<exclude-pattern>/node_modules/*</exclude-pattern>
+	<exclude-pattern>/vendor/*</exclude-pattern>
+	<exclude-pattern>/tests/e2e/.site/*</exclude-pattern>
+
+	<arg name="extensions" value="php"/>
+	<arg value="sp"/>
+
+	<config name="minimum_supported_wp_version" value="6.4"/>
+	<config name="testVersion" value="7.4-"/>
+
+	<rule ref="WordPress">
+		<!-- WCBoost plugins name class files without the "class-" prefix. -->
+		<exclude name="WordPress.Files.FileName.InvalidClassFileName"/>
+	</rule>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="wcboost-buy-now"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

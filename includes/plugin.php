@@ -77,13 +77,13 @@ final class Plugin {
 	 * Include required files.
 	 */
 	private function includes() {
-		require_once __DIR__ . '/class-helper.php';
-		require_once __DIR__ . '/class-saved-cart.php';
-		require_once __DIR__ . '/class-handler.php';
-		require_once __DIR__ . '/class-frontend.php';
+		require_once __DIR__ . '/helper.php';
+		require_once __DIR__ . '/saved-cart.php';
+		require_once __DIR__ . '/handler.php';
+		require_once __DIR__ . '/frontend.php';
 
 		if ( is_admin() ) {
-			require_once __DIR__ . '/admin/class-settings.php';
+			require_once __DIR__ . '/admin/settings.php';
 		}
 	}
 

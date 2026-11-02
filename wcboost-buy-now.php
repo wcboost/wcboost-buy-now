@@ -24,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
 define( 'WCBOOST_BUY_NOW_VERSION', '1.0.0' );
 define( 'WCBOOST_BUY_NOW_FILE', __FILE__ );
 
-require_once __DIR__ . '/includes/class-plugin.php';
+require_once __DIR__ . '/includes/plugin.php';
 
 /**
  * Get the plugin instance.
