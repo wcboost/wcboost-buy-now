@@ -161,6 +161,7 @@ module.exports = async function ( browser ) {
 
 	// Logging in during checkout: the account cart goes into the saved cart, not the checkout.
 	{
+		site( 'reset-customer' );
 		const account = await newPage();
 		await login( account );
 		await addToCart( account, ids.c, 1 );
