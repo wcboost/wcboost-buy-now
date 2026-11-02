@@ -1,0 +1,14 @@
+{
+	"name": "wcboost-buy-now-e2e",
+	"private": true,
+	"description": "End-to-end tests for WCBoost - Buy Now.",
+	"scripts": {
+		"setup": "bash bin/setup-env.sh",
+		"test": "node run.js",
+		"test:classic": "node run.js classic",
+		"test:blocks": "node run.js blocks"
+	},
+	"devDependencies": {
+		"playwright": "^1.48.0"
+	}
+}

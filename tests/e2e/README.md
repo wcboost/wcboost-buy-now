@@ -1,0 +1,66 @@
+# End-to-end tests
+
+Browser tests that run the real Buy Now flows against a throwaway WordPress + WooCommerce site.
+The site uses SQLite, so no MySQL server is needed.
+
+## Requirements
+
+- PHP 7.4+ with the `pdo_sqlite` extension
+- Node.js 18+
+- git, curl, unzip
+
+## Setup
+
+```bash
+cd tests/e2e
+npm install
+npx playwright install chromium
+npm run setup
+```
+
+`npm run setup` downloads WordPress, the SQLite integration and WooCommerce into `tests/e2e/.site/src`
+(cached for later runs), then builds a fresh site in `tests/e2e/.site/wp` with the plugin symlinked in.
+Run it again any time you want a clean site.
+
+Environment variables: `ENV_DIR` (site location), `WP_VERSION` (default `6.8.3`), `WC_VERSION` (default `10.3.0`), `PORT` (default `8899`).
+Use the same `ENV_DIR` and `PORT` for setup and for the test run.
+
+## Run
+
+```bash
+npm test               # both suites
+npm run test:classic   # classic (shortcode) cart & checkout
+npm run test:blocks    # Cart & Checkout blocks
+```
+
+The runner starts `php -S` for the site, runs the suites, and stops the server. It fails if any PHP
+error in `debug.log` mentions the plugin.
+
+## What is covered
+
+**classic.test.js**
+
+- Checkout contains only the Buy Now product; notice shown; no "added to cart" message
+- Leaving the checkout restores the saved cart (restore mode) or keeps the product too (merge mode)
+- Placing the order restores the saved cart without the bought product
+- Variable products: button disabled until a variation is chosen
+- A failed add-to-cart leaves the cart untouched
+- A stale checkout (cart changed in another tab) is refused and refreshed
+- AJAX add-to-cart during Buy Now restores the saved cart first
+- Prefetch requests and checkout reloads don't end Buy Now
+- Starting a second Buy Now keeps the original cart
+- Logging in at checkout moves the account cart into the saved cart
+- Grouped products, replace mode, external products (no button), shop page button
+
+**blocks.test.js**
+
+- Checkout block order, block notice, cart restored afterwards
+- Store API add-item during Buy Now
+- Visiting the Cart block page
+
+## Fixtures
+
+`npm run setup` creates these products: Alpha ($10), Bravo ($20), Charlie ($30, sold individually),
+Shirt (variable, sizes S/L), Group (Alpha + Bravo), External. It also creates a `customer` / `password`
+account and enables Cash on delivery.
+The suites change settings through `fixtures/option.php` and put back the defaults when they finish.
