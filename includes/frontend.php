@@ -18,6 +18,7 @@ class Frontend {
 	 * Constructor.
 	 */
 	public function __construct() {
+		add_action( 'init', array( $this, 'register_assets' ), 5 );
 		add_action( 'wp', array( $this, 'register_button_hooks' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
 		add_filter( 'body_class', array( $this, 'body_class' ) );
@@ -49,6 +50,11 @@ class Frontend {
 		global $product;
 
 		if ( ! Helper::is_product_supported( $product ) ) {
+			return;
+		}
+
+		// The Buy Now Button block is placed in the template, let it handle the button.
+		if ( apply_filters( 'wcboost_buy_now_template_has_block', Blocks::current_template_has_block() ) ) {
 			return;
 		}
 
@@ -99,30 +105,36 @@ class Frontend {
 	}
 
 	/**
+	 * Register assets. The Buy Now Button block uses them too.
+	 */
+	public function register_assets() {
+		$plugin = wcboost_buy_now();
+
+		wp_register_style( 'wcboost-buy-now', $plugin->plugin_url( 'assets/css/buy-now.css' ), array(), WCBOOST_BUY_NOW_VERSION );
+		wp_register_script( 'wcboost-buy-now', $plugin->plugin_url( 'assets/js/buy-now.js' ), array( 'jquery' ), WCBOOST_BUY_NOW_VERSION, true );
+		wp_localize_script(
+			'wcboost-buy-now',
+			'wcboost_buy_now_params',
+			array(
+				'i18n_make_a_selection_text' => __( 'Please select some product options before buying this product.', 'wcboost-buy-now' ),
+				'i18n_unavailable_text'      => __( 'Sorry, this product is unavailable. Please choose a different combination.', 'wcboost-buy-now' ),
+			)
+		);
+	}
+
+	/**
 	 * Load assets.
 	 */
 	public function enqueue_scripts() {
 		$single = wc_string_to_bool( Helper::get_option( 'single_enable' ) );
 		$loop   = wc_string_to_bool( Helper::get_option( 'loop_enable' ) );
 
-		if ( ! $single && ! $loop ) {
-			return;
+		if ( $single || $loop ) {
+			wp_enqueue_style( 'wcboost-buy-now' );
 		}
 
-		$plugin = wcboost_buy_now();
-
-		wp_enqueue_style( 'wcboost-buy-now', $plugin->plugin_url( 'assets/css/buy-now.css' ), array(), WCBOOST_BUY_NOW_VERSION );
-
 		if ( $single ) {
-			wp_enqueue_script( 'wcboost-buy-now', $plugin->plugin_url( 'assets/js/buy-now.js' ), array( 'jquery' ), WCBOOST_BUY_NOW_VERSION, true );
-			wp_localize_script(
-				'wcboost-buy-now',
-				'wcboost_buy_now_params',
-				array(
-					'i18n_make_a_selection_text' => __( 'Please select some product options before buying this product.', 'wcboost-buy-now' ),
-					'i18n_unavailable_text'      => __( 'Sorry, this product is unavailable. Please choose a different combination.', 'wcboost-buy-now' ),
-				)
-			);
+			wp_enqueue_script( 'wcboost-buy-now' );
 		}
 	}
 

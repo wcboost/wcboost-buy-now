@@ -28,6 +28,7 @@ WCBoost - Buy Now works differently:
 * Add a Buy Now button next to the Add to cart button, or replace it.
 * Works with simple, variable and grouped products, and product add-ons that use WooCommerce's standard add-to-cart process.
 * Optional Buy Now button on shop and archive pages (simple products).
+* Buy Now Button block for the block editor and Site Editor: place it in the single product template, inside a Product Collection, or on any page with a chosen product.
 * Supports both the classic checkout and the Checkout block.
 * Logged-in customers: their account cart is protected too, even if they log in during checkout.
 * Protects against stale checkouts: if the cart changes in another browser tab, the customer is asked to review the order before paying.
@@ -36,6 +37,14 @@ WCBoost - Buy Now works differently:
 = Settings =
 
 Go to **WooCommerce > Settings > Products > Buy Now**.
+
+= Buy Now Button block =
+
+Add the **Buy Now Button** block from the WooCommerce category of the block inserter.
+
+* In the single product template, the block uses the product page's add-to-cart form, so the selected quantity and variation are bought. When the template contains the block, the automatic button inside the add-to-cart form is not added.
+* Inside a Product Collection, or on any page with a product selected in the block settings, the block buys simple products directly and links other products to their product page.
+* The block supports colors, typography, spacing, border, shadow, custom text and a full width option.
 
 == Frequently Asked Questions ==
 
@@ -65,6 +74,8 @@ Filters:
 * `wcboost_buy_now_is_product_supported( $supported, $product )`
 * `wcboost_buy_now_unsupported_product_types( $types )`
 * `wcboost_buy_now_button_text`, `wcboost_buy_now_button_classes`, `wcboost_buy_now_single_button_html`, `wcboost_buy_now_loop_button_html`, `wcboost_buy_now_show_loop_button`
+* `wcboost_buy_now_block_button_html( $html, $product, $attributes, $on_product_page )`
+* `wcboost_buy_now_template_has_block( $has_block )` — whether to skip the automatic button because the template has the block.
 * `wcboost_buy_now_restore_cart_items`, `wcboost_buy_now_restore_coupons`
 * `wcboost_buy_now_checkout_notice`
 

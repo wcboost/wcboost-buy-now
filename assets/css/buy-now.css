@@ -33,6 +33,21 @@
 	margin-left: 0;
 }
 
+/* Buy Now Button block. */
+a.wcboost-buy-now-button--block,
+button.wcboost-buy-now-button--block {
+	display: inline-block;
+	text-align: center;
+	text-decoration: none;
+	cursor: pointer;
+	box-sizing: border-box;
+}
+
+.wcboost-buy-now-button--block.is-full-width {
+	display: block;
+	width: 100%;
+}
+
 .wcboost-buy-now-notice {
 	margin-bottom: 1.5em;
 }

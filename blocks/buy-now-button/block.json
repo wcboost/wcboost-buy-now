@@ -1,0 +1,64 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wcboost/buy-now-button",
+	"version": "1.0.0",
+	"title": "Buy Now Button",
+	"category": "woocommerce",
+	"description": "A button that takes customers straight to the checkout with a single product. Their cart is saved and put back afterwards.",
+	"keywords": [ "buy now", "checkout", "woocommerce", "product", "button" ],
+	"textdomain": "wcboost-buy-now",
+	"attributes": {
+		"productId": {
+			"type": "number"
+		},
+		"text": {
+			"type": "string",
+			"default": ""
+		},
+		"isFullWidth": {
+			"type": "boolean",
+			"default": false
+		}
+	},
+	"usesContext": [ "postId", "postType" ],
+	"supports": {
+		"html": false,
+		"reusable": true,
+		"color": {
+			"text": true,
+			"background": true,
+			"gradients": true,
+			"__experimentalDefaultControls": {
+				"text": true,
+				"background": true
+			}
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true,
+			"__experimentalFontWeight": true,
+			"__experimentalTextTransform": true,
+			"__experimentalDefaultControls": {
+				"fontSize": true
+			}
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"__experimentalBorder": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true,
+			"__experimentalDefaultControls": {
+				"radius": true
+			}
+		},
+		"shadow": true
+	},
+	"editorScript": "file:./index.js",
+	"style": "wcboost-buy-now",
+	"viewScript": "wcboost-buy-now"
+}

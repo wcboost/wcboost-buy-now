@@ -5,6 +5,8 @@
  * Commands:
  *   checkout-mode classic|blocks   Switch the cart & checkout pages between shortcodes and blocks.
  *   reset-customer                 Empty the cart and sessions of the "customer" account.
+ *   block-template on|off          Add the Buy Now Button block to the single product template (or remove the override).
+ *   block-page <content>           Create a page with the given block content, prints its ID.
  *   <option_name> <value>          Update an option.
  */
 require __DIR__ . '/bootstrap.php';
@@ -37,6 +39,38 @@ if ( 'reset-customer' === $command ) {
 	delete_user_meta( $user->ID, '_woocommerce_load_saved_cart_after_login' );
 	delete_user_meta( $user->ID, '_wcboost_buy_now_state_' . get_current_blog_id() );
 	$wpdb->delete( $wpdb->prefix . 'woocommerce_sessions', array( 'session_key' => (string) $user->ID ) );
+	exit( 0 );
+}
+
+if ( 'block-template' === $command ) {
+	$existing = get_posts( array( 'post_type' => 'wp_template', 'name' => 'single-product', 'post_status' => 'any', 'numberposts' => -1 ) );
+	foreach ( $existing as $template ) {
+		wp_delete_post( $template->ID, true );
+	}
+
+	if ( 'on' === $value ) {
+		$content = file_get_contents( WP_PLUGIN_DIR . '/woocommerce/templates/templates/blockified/single-product.html' );
+		$content = str_replace(
+			'<!-- wp:woocommerce/add-to-cart-form /-->',
+			'<!-- wp:woocommerce/add-to-cart-form /-->' . "\n" . '<!-- wp:wcboost/buy-now-button {"isFullWidth":true} /-->',
+			$content
+		);
+		$post_id = wp_insert_post(
+			array(
+				'post_type'    => 'wp_template',
+				'post_name'    => 'single-product',
+				'post_title'   => 'Single Product',
+				'post_status'  => 'publish',
+				'post_content' => $content,
+			)
+		);
+		wp_set_post_terms( $post_id, get_stylesheet(), 'wp_theme' );
+	}
+	exit( 0 );
+}
+
+if ( 'block-page' === $command ) {
+	echo wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Block page', 'post_content' => $value ) );
 	exit( 0 );
 }
 

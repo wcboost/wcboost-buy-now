@@ -6,7 +6,8 @@
 		"setup": "bash bin/setup-env.sh",
 		"test": "node run.js",
 		"test:classic": "node run.js classic",
-		"test:blocks": "node run.js blocks"
+		"test:blocks": "node run.js blocks",
+		"test:block": "node run.js block"
 	},
 	"devDependencies": {
 		"playwright": "^1.48.0"

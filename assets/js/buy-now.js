@@ -5,26 +5,70 @@
 	var params = window.wcboost_buy_now_params || {};
 
 	/**
-	 * Enable/disable the Buy Now button of a variations form.
+	 * Find the add-to-cart form of a product.
+	 * Used by the Buy Now Button block, which can be placed outside of the form.
+	 *
+	 * @param {number|string} productId Product ID.
+	 * @return {HTMLFormElement|null}
+	 */
+	function findProductForm( productId ) {
+		var found = null;
+
+		$( 'form.cart, form.variations_form' ).each( function () {
+			var $form = $( this );
+
+			if (
+				String( $form.data( 'product_id' ) ) === String( productId ) ||
+				$form.find( '[name="add-to-cart"]' ).filter( function () {
+					return String( this.value ) === String( productId );
+				} ).length
+			) {
+				found = this;
+				return false;
+			}
+		} );
+
+		return found;
+	}
+
+	/**
+	 * Buy Now buttons that belong to a form: inside it, or blocks for the same product.
+	 *
+	 * @param {jQuery} $form Add-to-cart form.
+	 * @return {jQuery}
+	 */
+	function getFormButtons( $form ) {
+		var productId = $form.data( 'product_id' ) || $form.find( '[name="add-to-cart"]' ).val();
+		var $buttons = $form.find( '.wcboost-buy-now-button' );
+
+		if ( productId ) {
+			$buttons = $buttons.add( 'button.wcboost-buy-now-button--block[data-product-id="' + productId + '"]' );
+		}
+
+		return $buttons;
+	}
+
+	/**
+	 * Enable/disable the Buy Now buttons of a variations form.
 	 *
 	 * @param {jQuery}  $form       Variations form.
 	 * @param {boolean} selected    Whether a variation is selected.
 	 * @param {boolean} purchasable Whether the selected variation can be bought.
 	 */
-	function toggleVariationButton( $form, selected, purchasable ) {
-		var $button = $form.find( '.wcboost-buy-now-button' );
+	function toggleVariationButtons( $form, selected, purchasable ) {
+		var $buttons = getFormButtons( $form );
 
-		$button.toggleClass( 'disabled', ! selected || ! purchasable );
-		$button.toggleClass( 'wc-variation-selection-needed', ! selected );
-		$button.toggleClass( 'wc-variation-is-unavailable', selected && ! purchasable );
+		$buttons.toggleClass( 'disabled', ! selected || ! purchasable );
+		$buttons.toggleClass( 'wc-variation-selection-needed', ! selected );
+		$buttons.toggleClass( 'wc-variation-is-unavailable', selected && ! purchasable );
 	}
 
 	$( document.body )
 		.on( 'show_variation', '.variations_form', function ( event, variation, purchasable ) {
-			toggleVariationButton( $( this ), true, purchasable );
+			toggleVariationButtons( $( this ), true, purchasable );
 		} )
 		.on( 'hide_variation reset_data', '.variations_form', function () {
-			toggleVariationButton( $( this ), false, false );
+			toggleVariationButtons( $( this ), false, false );
 		} );
 
 	// Variation forms start without a selection.
@@ -33,7 +77,7 @@
 			var $form = $( this );
 
 			if ( ! $form.find( 'input[name="variation_id"]' ).val() ) {
-				toggleVariationButton( $form, false, false );
+				toggleVariationButtons( $form, false, false );
 			}
 		} );
 	} );
@@ -46,14 +90,23 @@
 		var $button = $( this );
 		var form = this.form || $button.closest( 'form' ).get( 0 );
 
-		if ( ! form ) {
-			return;
+		if ( ! form && $button.data( 'product-id' ) ) {
+			form = findProductForm( $button.data( 'product-id' ) );
 		}
 
 		event.preventDefault();
 		event.stopPropagation();
 
 		if ( $button.is( '.loading' ) ) {
+			return;
+		}
+
+		// A block without a form on the page: buy directly or open the product page.
+		if ( ! form ) {
+			if ( $button.data( 'fallback-url' ) ) {
+				$button.addClass( 'loading' );
+				window.location.href = $button.data( 'fallback-url' );
+			}
 			return;
 		}
 

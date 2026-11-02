@@ -36,6 +36,13 @@ final class Plugin {
 	public $frontend;
 
 	/**
+	 * Blocks.
+	 *
+	 * @var Blocks
+	 */
+	public $blocks;
+
+	/**
 	 * Get the instance.
 	 *
 	 * @return Plugin
@@ -58,6 +65,7 @@ final class Plugin {
 
 		$this->handler  = new Handler( new Saved_Cart() );
 		$this->frontend = new Frontend();
+		$this->blocks   = new Blocks();
 
 		if ( is_admin() ) {
 			new Admin\Settings();
@@ -81,6 +89,7 @@ final class Plugin {
 		require_once __DIR__ . '/saved-cart.php';
 		require_once __DIR__ . '/handler.php';
 		require_once __DIR__ . '/frontend.php';
+		require_once __DIR__ . '/blocks.php';
 
 		if ( is_admin() ) {
 			require_once __DIR__ . '/admin/settings.php';

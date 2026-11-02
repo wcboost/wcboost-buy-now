@@ -28,9 +28,10 @@ Use the same `ENV_DIR` and `PORT` for setup and for the test run.
 ## Run
 
 ```bash
-npm test               # both suites
+npm test               # all suites
 npm run test:classic   # classic (shortcode) cart & checkout
 npm run test:blocks    # Cart & Checkout blocks
+npm run test:block     # Buy Now Button block
 ```
 
 The runner starts `php -S` for the site, runs the suites, and stops the server. It fails if any PHP
@@ -57,6 +58,13 @@ error in `debug.log` mentions the plugin.
 - Checkout block order, block notice, cart restored afterwards
 - Store API add-item during Buy Now
 - Visiting the Cart block page
+
+**block.test.js**
+
+- Block in the single product template: replaces the automatic button, uses the form quantity, follows the variation selection
+- Automatic button comes back when the template has no block
+- Block on a page with a selected product: direct link for simple products, product page link for variable products, nothing for external products, custom text
+- Editor: block registered, renders in the canvas, product picker shows the selected product, no JavaScript errors
 
 ## Fixtures
 

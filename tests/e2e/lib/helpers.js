@@ -17,7 +17,7 @@ function loadIds() {
  * Change site state through fixtures/option.php.
  */
 function site( command, value = '' ) {
-	execFileSync( 'php', [ path.join( __dirname, '..', 'fixtures', 'option.php' ), WP_DIR, PORT, command, value ] );
+	return execFileSync( 'php', [ path.join( __dirname, '..', 'fixtures', 'option.php' ), WP_DIR, PORT, command, value ] ).toString().trim();
 }
 
 /**

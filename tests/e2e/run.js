@@ -4,6 +4,7 @@
  * Usage: node tests/e2e/run.js [classic] [blocks]
  */
 const { spawn } = require( 'child_process' );
+const http = require( 'http' );
 const fs = require( 'fs' );
 const path = require( 'path' );
 const { chromium } = require( 'playwright' );
@@ -12,16 +13,22 @@ const { BASE, PORT, ENV_DIR, WP_DIR } = require( './lib/helpers' );
 const SUITES = {
 	classic: require( './classic.test' ),
 	blocks: require( './blocks.test' ),
+	block: require( './block.test' ),
 };
+
+function ping() {
+	return new Promise( ( resolve ) => {
+		http.get( BASE + '/', ( res ) => {
+			res.resume();
+			resolve( true );
+		} ).on( 'error', () => resolve( false ) );
+	} );
+}
 
 async function waitForServer() {
 	for ( let i = 0; i < 50; i++ ) {
-		try {
-			await fetch( BASE + '/' );
-			return;
-		} catch ( e ) {
-			await new Promise( ( r ) => setTimeout( r, 200 ) );
-		}
+		if ( await ping() ) return;
+		await new Promise( ( r ) => setTimeout( r, 200 ) );
 	}
 	throw new Error( `Server did not start on ${ BASE }` );
 }
@@ -41,7 +48,13 @@ async function waitForServer() {
 		const browser = await chromium.launch();
 		for ( const name of selected ) {
 			if ( ! SUITES[ name ] ) throw new Error( `Unknown suite: ${ name }` );
-			failures += await SUITES[ name ]( browser );
+			try {
+				failures += await SUITES[ name ]( browser );
+			} catch ( e ) {
+				const where = ( e.stack || '' ).split( '\n' ).find( ( line ) => line.includes( '.test.js' ) ) || '';
+				console.log( `FAIL [${ name }] suite stopped: ${ e.message.split( '\n' )[ 0 ] } ${ where.trim() }` );
+				failures++;
+			}
 		}
 		await browser.close();
 	} catch ( e ) {

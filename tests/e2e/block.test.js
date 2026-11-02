@@ -1,0 +1,118 @@
+/**
+ * The Buy Now Button block: in the single product template, on regular pages, and in the editor.
+ */
+const { BASE, loadIds, site, addToCart, login, createReporter } = require( './lib/helpers' );
+
+const checkoutUrl = ( ids ) => new RegExp( `page_id=${ ids.checkout }` );
+
+module.exports = async function ( browser ) {
+	const t = createReporter( 'block' );
+	const ids = loadIds();
+	const newPage = async () => ( await browser.newContext() ).newPage();
+
+	site( 'checkout-mode', 'classic' );
+	site( 'wcboost_buy_now_abandon_action', 'restore' );
+	site( 'wcboost_buy_now_button_mode', 'add' );
+	site( 'block-template', 'on' );
+
+	try {
+		// Block in the single product template: submits the product form with its quantity.
+		{
+			const page = await newPage();
+			await addToCart( page, ids.a, 2 );
+			await page.goto( `${ BASE }/?p=${ ids.b }` );
+			const buttons = await page.$$eval( '.wcboost-buy-now-button', ( els ) => els.map( ( e ) => ( { block: e.classList.contains( 'wcboost-buy-now-button--block' ), inForm: !! e.closest( 'form' ) } ) ) );
+			t.check( 'only the block button shows (automatic button skipped)', buttons.length === 1 && buttons[ 0 ].block && ! buttons[ 0 ].inForm, buttons );
+			t.check( 'full width class applied', await page.$eval( '.wcboost-buy-now-button--block', ( e ) => e.classList.contains( 'is-full-width' ) ) );
+			if ( process.env.SCREENSHOTS ) await page.screenshot( { path: `${ process.env.SCREENSHOTS }/template.png`, clip: { x: 560, y: 100, width: 600, height: 500 } } );
+			await page.fill( 'form.cart input.qty', '3' );
+			await Promise.all( [ page.waitForURL( checkoutUrl( ids ) ), page.click( '.wcboost-buy-now-button--block' ) ] );
+			await t.checkCart( 'block button bought the product with the form quantity', page, { Bravo: 3 } );
+			await page.goto( `${ BASE }/?post_type=product` );
+			await t.checkCart( 'saved cart restored', page, { Alpha: 2 } );
+		}
+
+		// Block in the template for a variable product: follows the variation selection.
+		{
+			const page = await newPage();
+			await page.goto( `${ BASE }/?p=${ ids.v }` );
+			await page.waitForTimeout( 300 );
+			t.check( 'block button disabled until a variation is selected', await page.$eval( '.wcboost-buy-now-button--block', ( b ) => b.classList.contains( 'disabled' ) ) );
+			await page.selectOption( 'select#size', 'S' );
+			await page.waitForFunction( () => ! document.querySelector( '.wcboost-buy-now-button--block' ).classList.contains( 'disabled' ) );
+			await Promise.all( [ page.waitForURL( checkoutUrl( ids ) ), page.click( '.wcboost-buy-now-button--block' ) ] );
+			const review = await page.$$eval( '#order_review .cart_item .product-name', ( els ) => els.map( ( e ) => e.textContent.replace( /\s+/g, ' ' ).trim() ) );
+			t.check( 'block button bought the selected variation', review.length === 1 && /Shirt/.test( review[ 0 ] ) && /S/.test( review[ 0 ] ), review );
+		}
+	} finally {
+		site( 'block-template', 'off' );
+	}
+
+	// Without the block in the template, the automatic button is back.
+	{
+		const page = await newPage();
+		await page.goto( `${ BASE }/?p=${ ids.b }` );
+		const inForm = await page.$$eval( '.wcboost-buy-now-button', ( els ) => els.map( ( e ) => !! e.closest( 'form' ) ) );
+		t.check( 'automatic button shown when the template has no block', inForm.length === 1 && inForm[ 0 ], inForm );
+	}
+
+	// Block on a regular page with a selected product.
+	{
+		const content = [
+			`<!-- wp:wcboost/buy-now-button {"productId":${ ids.b },"text":"Get Bravo now"} /-->`,
+			`<!-- wp:wcboost/buy-now-button {"productId":${ ids.v }} /-->`,
+			`<!-- wp:wcboost/buy-now-button {"productId":${ ids.e }} /-->`,
+			'<!-- wp:wcboost/buy-now-button /-->',
+		].join( '\n' );
+		const pageId = site( 'block-page', content );
+		const page = await newPage();
+		await addToCart( page, ids.a, 1 );
+		await page.goto( `${ BASE }/?page_id=${ pageId }` );
+		const links = await page.$$eval( 'a.wcboost-buy-now-button--block', ( els ) => els.map( ( e ) => ( { text: e.textContent, href: e.getAttribute( 'href' ) } ) ) );
+		t.check( 'renders links for the simple and variable products only', links.length === 2, links );
+		t.check( 'custom button text', links[ 0 ] && links[ 0 ].text === 'Get Bravo now', links[ 0 ] );
+		t.check( 'variable product links to the product page', links[ 1 ] && ! /wcboost-buy-now=/.test( links[ 1 ].href ), links[ 1 ] );
+		await Promise.all( [ page.waitForURL( checkoutUrl( ids ) ), page.click( 'a.wcboost-buy-now-button--block >> nth=0' ) ] );
+		await t.checkCart( 'page block bought the product', page, { Bravo: 1 } );
+		await page.goto( `${ BASE }/?post_type=product` );
+		await t.checkCart( 'saved cart restored', page, { Alpha: 1 } );
+	}
+
+	// Editor: the block is registered and can be inserted without errors.
+	{
+		const page = await newPage();
+		const errors = [];
+		page.on( 'pageerror', ( e ) => errors.push( e.message ) );
+		page.on( 'console', ( m ) => m.type() === 'error' && errors.push( m.text() ) );
+		await login( page, 'admin' );
+		await page.goto( `${ BASE }/wp-admin/post-new.php?post_type=page` );
+		await page.waitForFunction( () => window.wp && wp.blocks && wp.blocks.getBlockType( 'wcboost/buy-now-button' ), null, { timeout: 30000 } );
+		const title = await page.evaluate( () => wp.blocks.getBlockType( 'wcboost/buy-now-button' ).title );
+		t.check( 'block registered in the editor', title === 'Buy Now Button', title );
+		// Close the start page pattern modal and welcome guide.
+		await page.keyboard.press( 'Escape' );
+		await page.waitForSelector( '.components-modal__screen-overlay', { state: 'detached', timeout: 5000 } ).catch( () => {} );
+		await page.evaluate( ( id ) => {
+			wp.data.dispatch( 'core/preferences' ).set( 'core/edit-post', 'welcomeGuide', false );
+			const block = wp.blocks.createBlock( 'wcboost/buy-now-button', { productId: id } );
+			wp.data.dispatch( 'core/block-editor' ).insertBlocks( block );
+			wp.data.dispatch( 'core/block-editor' ).selectBlock( block.clientId );
+			wp.data.dispatch( 'core/edit-post' ).openGeneralSidebar( 'edit-post/block' );
+		}, ids.b );
+		const canvas = page.frameLocator( 'iframe[name="editor-canvas"]' );
+		const button = canvas.locator( '.wp-block-wcboost-buy-now-button' );
+		await button.waitFor( { timeout: 15000 } );
+		t.check( 'block renders in the editor canvas', await button.isVisible() );
+		const placeholder = await button.locator( '[data-rich-text-placeholder]' ).getAttribute( 'data-rich-text-placeholder' );
+		t.check( 'editor shows the default button text as placeholder', placeholder === 'Buy now', placeholder );
+		if ( process.env.SCREENSHOTS ) await page.screenshot( { path: `${ process.env.SCREENSHOTS }/editor.png` } );
+		await page.waitForSelector( '.components-combobox-control__input' );
+		await page.waitForFunction( () => document.querySelector( '.components-combobox-control__input' ).value === 'Bravo', null, { timeout: 15000 } ).catch( () => {} );
+		const picked = await page.$eval( '.components-combobox-control__input', ( i ) => i.value );
+		t.check( 'product picker shows the selected product', picked === 'Bravo', picked );
+		const relevant = errors.filter( ( e ) => ! /favicon|Failed to load resource/.test( e ) );
+		t.check( 'no editor errors', relevant.length === 0, relevant );
+	}
+
+	return t.failures;
+};
