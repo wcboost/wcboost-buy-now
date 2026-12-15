@@ -7,6 +7,8 @@
  *   reset-customer                 Empty the cart and sessions of the "customer" account.
  *   block-template on|off          Add the Buy Now Button block to the single product template (or remove the override).
  *   block-page <content>           Create a page with the given block content, prints its ID.
+ *   product-meta "<id> <key> [v]"  Set a product meta value, or delete it when no value is given.
+ *   product-meta-get "<id> <key>"  Print a product meta value.
  *   <option_name> <value>          Update an option.
  */
 require __DIR__ . '/bootstrap.php';
@@ -71,6 +73,21 @@ if ( 'block-template' === $command ) {
 
 if ( 'block-page' === $command ) {
 	echo wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Block page', 'post_content' => $value ) );
+	exit( 0 );
+}
+
+if ( 'product-meta' === $command || 'product-meta-get' === $command ) {
+	$args    = explode( ' ', $value, 3 );
+	$product = wc_get_product( (int) $args[0] );
+	if ( 'product-meta' === $command ) {
+		if ( isset( $args[2] ) ) {
+			$product->update_meta_data( $args[1], $args[2] );
+		} else {
+			$product->delete_meta_data( $args[1] );
+		}
+		$product->save();
+	}
+	echo (string) wc_get_product( (int) $args[0] )->get_meta( $args[1] );
 	exit( 0 );
 }
 

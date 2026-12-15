@@ -211,5 +211,61 @@ module.exports = async function ( browser ) {
 	}
 	site( 'wcboost_buy_now_loop_enable', 'no' );
 
+	// Buy Now turned off for a product on its edit screen.
+	site( 'wcboost_buy_now_loop_enable', 'yes' );
+	try {
+		// Turn it off through the admin Buy Now tab.
+		{
+			const page = await newPage();
+			await login( page, 'admin' );
+			await page.goto( `${ BASE }/wp-admin/post.php?post=${ ids.b }&action=edit` );
+			await page.click( '.wcboost_buy_now_tab a' );
+			await page.check( '#_wcboost_buy_now_disabled' );
+			await Promise.all( [ page.waitForURL( /message=/ ), page.click( '#publish' ) ] );
+			t.check( 'admin tab saves the Disable Buy Now option', site( 'product-meta-get', `${ ids.b } _wcboost_buy_now_disabled` ) === 'yes' );
+			t.check( 'checkbox stays checked after saving', await page.isChecked( '#_wcboost_buy_now_disabled' ) );
+		}
+
+		{
+			const page = await newPage();
+			await page.goto( `${ BASE }/?p=${ ids.b }` );
+			t.check( 'no button on the page of a disabled product', ( await page.$$( '.wcboost-buy-now-button' ) ).length === 0 );
+			await page.goto( `${ BASE }/?p=${ ids.a }` );
+			t.check( 'other products keep the button', ( await page.$$( '.wcboost-buy-now-button' ) ).length === 1 );
+			await page.goto( `${ BASE }/?post_type=product` );
+			const hrefs = await page.$$eval( 'a.wcboost-buy-now-button', ( a ) => a.map( ( e ) => e.getAttribute( 'href' ) ) );
+			t.check( 'no shop button for a disabled product', hrefs.length === 2 && ! hrefs.some( ( h ) => h.includes( `wcboost-buy-now=${ ids.b }` ) ), hrefs );
+
+			await addToCart( page, ids.a, 1 );
+			await page.goto( `${ BASE }/?p=${ ids.b }&wcboost-buy-now=${ ids.b }` );
+			t.check( 'a Buy Now link to a disabled product does not go to checkout', ! new RegExp( `page_id=${ ids.checkout }` ).test( page.url() ), page.url() );
+			await t.checkCart( 'a Buy Now link to a disabled product leaves the cart alone', page, { Alpha: 1 } );
+		}
+
+		// Turn it back on through the admin tab.
+		{
+			const page = await newPage();
+			await login( page, 'admin' );
+			await page.goto( `${ BASE }/wp-admin/post.php?post=${ ids.b }&action=edit` );
+			await page.click( '.wcboost_buy_now_tab a' );
+			await page.uncheck( '#_wcboost_buy_now_disabled' );
+			await Promise.all( [ page.waitForURL( /message=/ ), page.click( '#publish' ) ] );
+			t.check( 'unchecking removes the option', site( 'product-meta-get', `${ ids.b } _wcboost_buy_now_disabled` ) === '' );
+		}
+	} finally {
+		site( 'product-meta', `${ ids.b } _wcboost_buy_now_disabled` );
+		site( 'wcboost_buy_now_loop_enable', 'no' );
+	}
+
+	// Variations follow the parent product.
+	site( 'product-meta', `${ ids.v } _wcboost_buy_now_disabled yes` );
+	try {
+		const page = await newPage();
+		await page.goto( `${ BASE }/?p=${ ids.v }` );
+		t.check( 'no button on a disabled variable product', ( await page.$$( '.wcboost-buy-now-button' ) ).length === 0 );
+	} finally {
+		site( 'product-meta', `${ ids.v } _wcboost_buy_now_disabled` );
+	}
+
 	return t.failures;
 };
