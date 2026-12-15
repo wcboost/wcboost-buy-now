@@ -14,6 +14,7 @@ const SUITES = {
 	classic: require( './classic.test' ),
 	blocks: require( './blocks.test' ),
 	block: require( './block.test' ),
+	links: require( './links.test' ),
 };
 
 function ping() {

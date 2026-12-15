@@ -51,3 +51,11 @@ button.wcboost-buy-now-button--block {
 .wcboost-buy-now-notice {
 	margin-bottom: 1.5em;
 }
+
+/* [wcboost_buy_now] shortcode. */
+.wcboost-buy-now-button--shortcode.button {
+	display: inline-block;
+	margin-left: 0;
+	text-align: center;
+	text-decoration: none;
+}

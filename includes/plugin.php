@@ -67,6 +67,8 @@ final class Plugin {
 		$this->frontend = new Frontend();
 		$this->blocks   = new Blocks();
 
+		new Shortcode();
+
 		if ( is_admin() ) {
 			new Admin\Settings();
 			new Admin\Product();
@@ -90,7 +92,9 @@ final class Plugin {
 		require_once __DIR__ . '/saved-cart.php';
 		require_once __DIR__ . '/handler.php';
 		require_once __DIR__ . '/frontend.php';
+		require_once __DIR__ . '/button.php';
 		require_once __DIR__ . '/blocks.php';
+		require_once __DIR__ . '/shortcode.php';
 
 		if ( is_admin() ) {
 			require_once __DIR__ . '/admin/settings.php';

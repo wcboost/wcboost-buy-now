@@ -9,6 +9,7 @@
  *   block-page <content>           Create a page with the given block content, prints its ID.
  *   product-meta "<id> <key> [v]"  Set a product meta value, or delete it when no value is given.
  *   product-meta-get "<id> <key>"  Print a product meta value.
+ *   post-content "<id> <content>"  Replace the content of a post (e.g. a product description).
  *   <option_name> <value>          Update an option.
  */
 require __DIR__ . '/bootstrap.php';
@@ -88,6 +89,12 @@ if ( 'product-meta' === $command || 'product-meta-get' === $command ) {
 		$product->save();
 	}
 	echo (string) wc_get_product( (int) $args[0] )->get_meta( $args[1] );
+	exit( 0 );
+}
+
+if ( 'post-content' === $command ) {
+	$args = explode( ' ', $value, 2 );
+	wp_update_post( array( 'ID' => (int) $args[0], 'post_content' => isset( $args[1] ) ? $args[1] : '' ) );
 	exit( 0 );
 }
 
