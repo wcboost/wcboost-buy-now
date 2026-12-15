@@ -67,8 +67,12 @@ final class Plugin {
 		$this->frontend = new Frontend();
 		$this->blocks   = new Blocks();
 
+		new Shortcode();
+
 		if ( is_admin() ) {
 			new Admin\Settings();
+			new Admin\Product();
+			new Admin\Orders();
 
 			add_filter( 'plugin_action_links_' . plugin_basename( WCBOOST_BUY_NOW_FILE ), array( $this, 'action_links' ) );
 		}
@@ -89,10 +93,14 @@ final class Plugin {
 		require_once __DIR__ . '/saved-cart.php';
 		require_once __DIR__ . '/handler.php';
 		require_once __DIR__ . '/frontend.php';
+		require_once __DIR__ . '/button.php';
 		require_once __DIR__ . '/blocks.php';
+		require_once __DIR__ . '/shortcode.php';
 
 		if ( is_admin() ) {
 			require_once __DIR__ . '/admin/settings.php';
+			require_once __DIR__ . '/admin/product.php';
+			require_once __DIR__ . '/admin/orders.php';
 		}
 	}
 

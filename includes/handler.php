@@ -113,11 +113,13 @@ class Handler {
 		$this->saved_cart->maybe_recover();
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Same as WooCommerce's add-to-cart requests.
-		if ( empty( $_REQUEST[ self::REQUEST_KEY ] ) || ! is_numeric( wp_unslash( $_REQUEST[ self::REQUEST_KEY ] ) ) ) {
+		$product_id = isset( $_REQUEST[ self::REQUEST_KEY ] ) ? sanitize_text_field( wp_unslash( $_REQUEST[ self::REQUEST_KEY ] ) ) : '';
+
+		if ( empty( $product_id ) || ! is_numeric( $product_id ) ) {
 			return;
 		}
 
-		$this->start( absint( wp_unslash( $_REQUEST[ self::REQUEST_KEY ] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$this->start( absint( $product_id ) );
 	}
 
 	/**
@@ -318,9 +320,17 @@ class Handler {
 			return;
 		}
 
-		$order_id = $order instanceof \WC_Order ? $order->get_id() : absint( $order );
+		$order = $order instanceof \WC_Order ? $order : wc_get_order( absint( $order ) );
 
-		$this->saved_cart->update( 'order_id', $order_id );
+		if ( ! $order ) {
+			return;
+		}
+
+		$this->saved_cart->update( 'order_id', $order->get_id() );
+
+		// Mark the order, for the "Buy Now orders" filter on the Orders screen.
+		$order->update_meta_data( Helper::ORDER_META, 'yes' );
+		$order->save();
 	}
 
 	/**
@@ -424,7 +434,7 @@ class Handler {
 
 		$order_id = isset( $wp->query_vars['order-received'] ) ? absint( $wp->query_vars['order-received'] ) : 0;
 		$order    = $order_id ? wc_get_order( $order_id ) : false;
-		$key      = isset( $_GET['key'] ) ? wc_clean( wp_unslash( $_GET['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$key      = isset( $_GET['key'] ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 		if ( ! $order || ! hash_equals( $order->get_order_key(), $key ) ) {
 			return false;

@@ -5,7 +5,10 @@
 	<file>.</file>
 	<exclude-pattern>/node_modules/*</exclude-pattern>
 	<exclude-pattern>/vendor/*</exclude-pattern>
-	<exclude-pattern>/tests/e2e/.site/*</exclude-pattern>
+	<!-- Test fixtures are command-line scripts, not plugin code. -->
+	<exclude-pattern>/tests/*</exclude-pattern>
+	<!-- Block asset files follow the WordPress *.asset.php naming. -->
+	<exclude-pattern>*.asset.php</exclude-pattern>
 
 	<arg name="extensions" value="php"/>
 	<arg value="sp"/>

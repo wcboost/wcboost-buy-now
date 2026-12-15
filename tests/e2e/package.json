@@ -7,7 +7,8 @@
 		"test": "node run.js",
 		"test:classic": "node run.js classic",
 		"test:blocks": "node run.js blocks",
-		"test:block": "node run.js block"
+		"test:block": "node run.js block",
+		"test:links": "node run.js links"
 	},
 	"devDependencies": {
 		"playwright": "^1.48.0"
