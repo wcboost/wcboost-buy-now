@@ -101,11 +101,11 @@ class Settings {
 				'placeholder' => $defaults['wcboost_buy_now_button_text'],
 			),
 			array(
-				'id'      => 'wcboost_buy_now_loop_enable',
-				'type'    => 'checkbox',
-				'title'   => __( 'Shop pages', 'wcboost-buy-now' ),
-				'desc'    => __( 'Show the Buy Now button on shop and archive pages', 'wcboost-buy-now' ),
-				'default' => $defaults['wcboost_buy_now_loop_enable'],
+				'id'       => 'wcboost_buy_now_loop_enable',
+				'type'     => 'checkbox',
+				'title'    => __( 'Shop pages', 'wcboost-buy-now' ),
+				'desc'     => __( 'Show the Buy Now button on shop and archive pages', 'wcboost-buy-now' ),
+				'default'  => $defaults['wcboost_buy_now_loop_enable'],
 				'desc_tip' => __( 'Only for simple products. Other product types need options selected on the product page.', 'wcboost-buy-now' ),
 			),
 			array(
