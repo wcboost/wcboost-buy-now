@@ -66,7 +66,10 @@ async function waitForServer() {
 
 	const log = path.join( WP_DIR, 'debug.log' );
 	if ( fs.existsSync( log ) ) {
-		const pluginErrors = fs.readFileSync( log, 'utf8' ).split( '\n' ).filter( ( l ) => l.includes( 'wcboost-buy-now' ) );
+		// Ignore the test site's own path: when the plugin is checked out in a folder named
+		// wcboost-buy-now, every WordPress core path in the log contains the plugin name too.
+		const sitePath = path.resolve( ENV_DIR );
+		const pluginErrors = fs.readFileSync( log, 'utf8' ).split( '\n' ).filter( ( l ) => l.split( sitePath ).join( '' ).includes( 'wcboost-buy-now' ) );
 		if ( pluginErrors.length ) {
 			console.log( '\nPHP errors from the plugin:\n' + pluginErrors.join( '\n' ) );
 			failures++;
