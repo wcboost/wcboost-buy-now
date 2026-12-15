@@ -7,6 +7,7 @@
 	/**
 	 * Find the add-to-cart form of a product.
 	 * Used by the Buy Now Button block, which can be placed outside of the form.
+	 * The Add to Cart + Options block form drops its "cart" class once it is hydrated, so it is matched by its own class.
 	 *
 	 * @param {number|string} productId Product ID.
 	 * @return {HTMLFormElement|null}
@@ -14,7 +15,7 @@
 	function findProductForm( productId ) {
 		var found = null;
 
-		$( 'form.cart, form.variations_form' ).each( function () {
+		$( 'form.cart, form.variations_form, form.wc-block-add-to-cart-with-options' ).each( function () {
 			var $form = $( this );
 
 			if (
@@ -71,6 +72,46 @@
 			toggleVariationButtons( $( this ), false, false );
 		} );
 
+	/**
+	 * Whether a product form still needs an attribute chosen.
+	 * For the Add to Cart + Options block, which has no variation events: every attribute
+	 * (pills or dropdown) must have a value.
+	 *
+	 * @param {HTMLFormElement} form Add-to-cart form.
+	 * @return {boolean}
+	 */
+	function needsSelection( form ) {
+		var groups = {};
+
+		$( form ).find( '[name^="attribute_"]' ).each( function () {
+			var selected = this.type === 'radio' ? this.checked : !! this.value;
+			groups[ this.name ] = groups[ this.name ] || selected;
+		} );
+
+		return Object.keys( groups ).some( function ( name ) {
+			return ! groups[ name ];
+		} );
+	}
+
+	/**
+	 * Enable/disable the Buy Now buttons of an Add to Cart + Options block form.
+	 *
+	 * @param {HTMLFormElement} form Add-to-cart form.
+	 */
+	function toggleBlockFormButtons( form ) {
+		if ( $( form ).find( '[name^="attribute_"]' ).length ) {
+			toggleVariationButtons( $( form ), ! needsSelection( form ), true );
+		}
+	}
+
+	// The block updates the pills after the event, so check once it's done.
+	$( document ).on( 'change click', '.wc-block-add-to-cart-with-options', function () {
+		var form = this;
+		setTimeout( function () {
+			toggleBlockFormButtons( form );
+		}, 50 );
+	} );
+
 	// Variation forms start without a selection.
 	$( function () {
 		$( '.variations_form' ).each( function () {
@@ -79,6 +120,10 @@
 			if ( ! $form.find( 'input[name="variation_id"]' ).val() ) {
 				toggleVariationButtons( $form, false, false );
 			}
+		} );
+
+		$( '.wc-block-add-to-cart-with-options' ).each( function () {
+			toggleBlockFormButtons( this );
 		} );
 	} );
 
@@ -136,6 +181,9 @@
 	$( window ).on( 'pageshow', function ( event ) {
 		if ( event.originalEvent && event.originalEvent.persisted ) {
 			$( '.wcboost-buy-now-button' ).removeClass( 'loading' );
+			$( '.wc-block-add-to-cart-with-options' ).each( function () {
+				toggleBlockFormButtons( this );
+			} );
 			$( 'form input[type="hidden"][name="wcboost-buy-now"]' ).remove();
 		}
 	} );

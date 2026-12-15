@@ -44,6 +44,71 @@ module.exports = async function ( browser ) {
 			const review = await page.$$eval( '#order_review .cart_item .product-name', ( els ) => els.map( ( e ) => e.textContent.replace( /\s+/g, ' ' ).trim() ) );
 			t.check( 'block button bought the selected variation', review.length === 1 && /Shirt/.test( review[ 0 ] ) && /S/.test( review[ 0 ] ), review );
 		}
+
+		// Settings page note when the template has the block.
+		{
+			const page = await newPage();
+			await login( page, 'admin' );
+			await page.goto( `${ BASE }/wp-admin/admin.php?page=wc-settings&tab=products&section=wcboost_buy_now` );
+			const note = await page.textContent( '.wcboost-buy-now-block-theme-note' ).catch( () => '' );
+			t.check( 'settings note says the template has the block', /template has the Buy Now Button block/.test( note ), note );
+		}
+	} finally {
+		site( 'block-template', 'off' );
+	}
+
+	// Settings page note on a block theme without the block in the template.
+	{
+		const page = await newPage();
+		await login( page, 'admin' );
+		await page.goto( `${ BASE }/wp-admin/admin.php?page=wc-settings&tab=products&section=wcboost_buy_now` );
+		const note = await page.textContent( '.wcboost-buy-now-block-theme-note' ).catch( () => '' );
+		t.check( 'settings note points block themes to the Site Editor', /add the Buy Now Button block/.test( note ), note );
+		t.check( 'settings note links to the Site Editor', ( await page.getAttribute( '.wcboost-buy-now-block-theme-note a', 'href' ) || '' ).includes( 'site-editor.php' ) );
+	}
+
+	// The newer Add to Cart + Options block: the automatic button works inside it.
+	site( 'block-template', 'new-form' );
+	try {
+		{
+			const page = await newPage();
+			await addToCart( page, ids.a, 2 );
+			await page.goto( `${ BASE }/?p=${ ids.b }` );
+			const inForm = await page.$$eval( '.wcboost-buy-now-button', ( els ) => els.map( ( e ) => !! e.closest( 'form.wc-block-add-to-cart-with-options' ) ) );
+			t.check( '[new form] automatic button inside the Add to Cart + Options block', inForm.length === 1 && inForm[ 0 ], inForm );
+			await page.fill( 'form.wc-block-add-to-cart-with-options input[name="quantity"]', '3' );
+			await Promise.all( [ page.waitForURL( checkoutUrl( ids ) ), page.click( '.wcboost-buy-now-button' ) ] );
+			await t.checkCart( '[new form] bought the product with the form quantity', page, { Bravo: 3 } );
+			await page.goto( `${ BASE }/?post_type=product` );
+			await t.checkCart( '[new form] saved cart restored', page, { Alpha: 2 } );
+		}
+
+		{
+			const page = await newPage();
+			await page.goto( `${ BASE }/?p=${ ids.v }` );
+			await page.waitForFunction( () => document.querySelector( '.wcboost-buy-now-button' ).classList.contains( 'disabled' ), null, { timeout: 5000 } ).catch( () => {} );
+			t.check( '[new form] button disabled until every attribute is chosen', await page.$eval( '.wcboost-buy-now-button', ( b ) => b.classList.contains( 'disabled' ) ) );
+			await page.click( '.wc-block-add-to-cart-with-options-variation-selector-attribute-options__pill:has(input[value="L"])' );
+			await page.waitForFunction( () => ! document.querySelector( '.wcboost-buy-now-button' ).classList.contains( 'disabled' ), null, { timeout: 5000 } ).catch( () => {} );
+			t.check( '[new form] button enabled after choosing', ! ( await page.$eval( '.wcboost-buy-now-button', ( b ) => b.classList.contains( 'disabled' ) ) ) );
+			await Promise.all( [ page.waitForURL( checkoutUrl( ids ) ), page.click( '.wcboost-buy-now-button' ) ] );
+			const review = await page.$$eval( '#order_review .cart_item .product-name', ( els ) => els.map( ( e ) => e.textContent.replace( /\s+/g, ' ' ).trim() ) );
+			t.check( '[new form] bought the selected variation', review.length === 1 && /Shirt/.test( review[ 0 ] ) && /\bL\b/.test( review[ 0 ] ), review );
+		}
+
+		site( 'block-template', 'new-form-block' );
+		{
+			const page = await newPage();
+			await addToCart( page, ids.a, 1 );
+			await page.goto( `${ BASE }/?p=${ ids.b }` );
+			const buttons = await page.$$eval( '.wcboost-buy-now-button', ( els ) => els.map( ( e ) => e.classList.contains( 'wcboost-buy-now-button--block' ) ) );
+			t.check( '[new form] only the block button shows when the template has the block', buttons.length === 1 && buttons[ 0 ], buttons );
+			await page.fill( 'form.wc-block-add-to-cart-with-options input[name="quantity"]', '2' );
+			await Promise.all( [ page.waitForURL( checkoutUrl( ids ) ), page.click( '.wcboost-buy-now-button--block' ) ] );
+			await t.checkCart( '[new form] block button bought the product with the form quantity', page, { Bravo: 2 } );
+			await page.goto( `${ BASE }/?post_type=product` );
+			await t.checkCart( '[new form] saved cart restored after the block button', page, { Alpha: 1 } );
+		}
 	} finally {
 		site( 'block-template', 'off' );
 	}
