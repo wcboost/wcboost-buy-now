@@ -30,6 +30,11 @@ class Helper {
 	const DISABLED_META = '_wcboost_buy_now_disabled';
 
 	/**
+	 * Order meta key set on orders placed with Buy Now.
+	 */
+	const ORDER_META = '_wcboost_buy_now';
+
+	/**
 	 * Default option values.
 	 *
 	 * @return array

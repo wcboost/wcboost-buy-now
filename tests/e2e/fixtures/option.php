@@ -10,6 +10,8 @@
  *   product-meta "<id> <key> [v]"  Set a product meta value, or delete it when no value is given.
  *   product-meta-get "<id> <key>"  Print a product meta value.
  *   post-content "<id> <content>"  Replace the content of a post (e.g. a product description).
+ *   order-meta-get "<id> <key>"    Print an order meta value.
+ *   order-storage hpos|legacy      Switch the order storage (orders aren't synced, each storage keeps its own).
  *   <option_name> <value>          Update an option.
  */
 require __DIR__ . '/bootstrap.php';
@@ -95,6 +97,19 @@ if ( 'product-meta' === $command || 'product-meta-get' === $command ) {
 if ( 'post-content' === $command ) {
 	$args = explode( ' ', $value, 2 );
 	wp_update_post( array( 'ID' => (int) $args[0], 'post_content' => isset( $args[1] ) ? $args[1] : '' ) );
+	exit( 0 );
+}
+
+if ( 'order-storage' === $command ) {
+	add_filter( 'wc_allow_changing_orders_storage_while_sync_is_pending', '__return_true' );
+	update_option( 'woocommerce_custom_orders_table_enabled', 'hpos' === $value ? 'yes' : 'no' );
+	exit( 0 );
+}
+
+if ( 'order-meta-get' === $command ) {
+	$args  = explode( ' ', $value, 2 );
+	$order = wc_get_order( (int) $args[0] );
+	echo $order ? (string) $order->get_meta( $args[1] ) : 'no-order';
 	exit( 0 );
 }
 

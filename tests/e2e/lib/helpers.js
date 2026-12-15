@@ -64,6 +64,14 @@ async function login( page, user = 'customer', redirect = '' ) {
 }
 
 /**
+ * Order ID from an order-received URL.
+ */
+function orderId( url ) {
+	const match = /order-received[=/](\d+)/.exec( url );
+	return match ? match[ 1 ] : '';
+}
+
+/**
  * Minimal assertion collector so the suites run with plain Node + Playwright.
  */
 function createReporter( suite ) {
@@ -84,4 +92,4 @@ function createReporter( suite ) {
 	};
 }
 
-module.exports = { BASE, PORT, ENV_DIR, WP_DIR, loadIds, site, cart, sameCart, addToCart, buyNow, login, createReporter };
+module.exports = { BASE, PORT, ENV_DIR, WP_DIR, loadIds, site, cart, sameCart, addToCart, buyNow, login, orderId, createReporter };

@@ -318,9 +318,17 @@ class Handler {
 			return;
 		}
 
-		$order_id = $order instanceof \WC_Order ? $order->get_id() : absint( $order );
+		$order = $order instanceof \WC_Order ? $order : wc_get_order( absint( $order ) );
 
-		$this->saved_cart->update( 'order_id', $order_id );
+		if ( ! $order ) {
+			return;
+		}
+
+		$this->saved_cart->update( 'order_id', $order->get_id() );
+
+		// Mark the order, for the "Buy Now orders" filter on the Orders screen.
+		$order->update_meta_data( Helper::ORDER_META, 'yes' );
+		$order->save();
 	}
 
 	/**

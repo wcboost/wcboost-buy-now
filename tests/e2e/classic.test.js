@@ -1,7 +1,7 @@
 /**
  * Buy Now with the classic (shortcode) cart and checkout.
  */
-const { BASE, loadIds, site, addToCart, buyNow, login, createReporter } = require( './lib/helpers' );
+const { BASE, loadIds, site, addToCart, buyNow, login, orderId, createReporter } = require( './lib/helpers' );
 
 async function reviewItems( page ) {
 	await page.waitForSelector( '#order_review .cart_item' );
@@ -68,6 +68,7 @@ module.exports = async function ( browser ) {
 		await placeOrder( page );
 		await page.waitForURL( /order-received/ );
 		await t.checkCart( 'saved cart restored after the order', page, { Alpha: 3 } );
+		t.check( 'Buy Now order is marked', site( 'order-meta-get', `${ orderId( page.url() ) } _wcboost_buy_now` ) === 'yes', page.url() );
 		await page.goto( `${ BASE }/?post_type=product` );
 		await t.checkCart( 'cart still correct after browsing on', page, { Alpha: 3 } );
 	}
@@ -255,6 +256,42 @@ module.exports = async function ( browser ) {
 	} finally {
 		site( 'product-meta', `${ ids.b } _wcboost_buy_now_disabled` );
 		site( 'wcboost_buy_now_loop_enable', 'no' );
+	}
+
+	// "Buy Now orders" filter on the Orders screen, with HPOS and with the legacy posts storage.
+	for ( const storage of [ 'hpos', 'legacy' ] ) {
+		site( 'order-storage', storage );
+		try {
+			const page = await newPage();
+			await buyNow( page, ids.b, ids );
+			await placeOrder( page );
+			await page.waitForURL( /order-received/ );
+			const buyNowOrder = orderId( page.url() );
+
+			await addToCart( page, ids.a, 1 );
+			await page.goto( `${ BASE }/?page_id=${ ids.checkout }` );
+			await placeOrder( page );
+			await page.waitForURL( /order-received/ );
+			const normalOrder = orderId( page.url() );
+			t.check( `[${ storage }] a normal order is not marked`, site( 'order-meta-get', `${ normalOrder } _wcboost_buy_now` ) === '' );
+
+			const admin = await newPage();
+			await login( admin, 'admin' );
+			const listUrl = storage === 'hpos' ? `${ BASE }/wp-admin/admin.php?page=wc-orders` : `${ BASE }/wp-admin/edit.php?post_type=shop_order`;
+			const listed = async () => admin.$$eval( 'a.order-view', ( links ) => links.map( ( a ) => ( /(?:post|id)=(\d+)/.exec( a.getAttribute( 'href' ) ) || [] )[ 1 ] ) );
+			await admin.goto( listUrl );
+			t.check( `[${ storage }] Orders screen uses that storage`, admin.url().includes( storage === 'hpos' ? 'page=wc-orders' : 'edit.php' ), admin.url() );
+			t.check( `[${ storage }] Orders screen has the Buy Now filter`, await admin.isVisible( 'select#filter-by-wcboost-buy-now' ) );
+			const all = await listed();
+			t.check( `[${ storage }] unfiltered list has both orders`, all.includes( buyNowOrder ) && all.includes( normalOrder ), { all, buyNowOrder, normalOrder } );
+			await admin.selectOption( 'select#filter-by-wcboost-buy-now', 'yes' );
+			await Promise.all( [ admin.waitForURL( /wcboost_buy_now=yes/ ), admin.click( '#post-query-submit, #order-query-submit, input[name="filter_action"]' ) ] );
+			const filtered = await listed();
+			t.check( `[${ storage }] filter shows only Buy Now orders`, filtered.includes( buyNowOrder ) && ! filtered.includes( normalOrder ), { filtered, buyNowOrder, normalOrder } );
+			t.check( `[${ storage }] filter keeps its selection`, ( await admin.inputValue( 'select#filter-by-wcboost-buy-now' ) ) === 'yes' );
+		} finally {
+			site( 'order-storage', 'hpos' );
+		}
 	}
 
 	// Variations follow the parent product.
