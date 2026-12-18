@@ -1,7 +1,7 @@
 /**
  * Buy Now with the classic (shortcode) cart and checkout.
  */
-const { BASE, loadIds, site, addToCart, buyNow, login, createReporter } = require( './lib/helpers' );
+const { BASE, loadIds, site, receivedOrderId, addToCart, buyNow, login, createReporter } = require( './lib/helpers' );
 
 async function reviewItems( page ) {
 	await page.waitForSelector( '#order_review .cart_item' );
@@ -67,9 +67,20 @@ module.exports = async function ( browser ) {
 		await buyNow( page, ids.b, ids );
 		await placeOrder( page );
 		await page.waitForURL( /order-received/ );
+		t.check( 'Buy Now order marked with order meta', site( 'order-meta', receivedOrderId( page ) ) === 'yes', page.url() );
 		await t.checkCart( 'saved cart restored after the order', page, { Alpha: 3 } );
 		await page.goto( `${ BASE }/?post_type=product` );
 		await t.checkCart( 'cart still correct after browsing on', page, { Alpha: 3 } );
+	}
+
+	// A regular checkout order is not marked as a Buy Now order.
+	{
+		const page = await newPage();
+		await addToCart( page, ids.a, 1 );
+		await page.goto( `${ BASE }/?page_id=${ ids.checkout }` );
+		await placeOrder( page );
+		await page.waitForURL( /order-received/ );
+		t.check( 'regular order has no Buy Now order meta', site( 'order-meta', receivedOrderId( page ) ) === '', page.url() );
 	}
 
 	// Variable product.
