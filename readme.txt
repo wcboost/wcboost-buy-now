@@ -75,6 +75,7 @@ Filters:
 * `wcboost_buy_now_unsupported_product_types( $types )`
 * `wcboost_buy_now_button_text`, `wcboost_buy_now_button_classes`, `wcboost_buy_now_single_button_html`, `wcboost_buy_now_loop_button_html`, `wcboost_buy_now_show_loop_button`
 * `wcboost_buy_now_block_button_html( $html, $product, $attributes, $on_product_page )`
+* `wcboost_buy_now_url( $url, $product, $qty )` — the direct Buy Now link built by `Helper::get_buy_now_url()`.
 * `wcboost_buy_now_template_has_block( $has_block )` — whether to skip the automatic button because the template has the block.
 * `wcboost_buy_now_restore_cart_items`, `wcboost_buy_now_restore_coupons`
 * `wcboost_buy_now_checkout_notice`
