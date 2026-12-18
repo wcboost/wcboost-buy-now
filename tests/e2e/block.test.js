@@ -5,6 +5,17 @@ const { BASE, loadIds, site, addToCart, login, createReporter } = require( './li
 
 const checkoutUrl = ( ids ) => new RegExp( `page_id=${ ids.checkout }` );
 
+// The block theme note in WooCommerce > Settings > Products > Buy Now.
+async function settingsNote( browser ) {
+	const page = await ( await browser.newContext() ).newPage();
+	await login( page, 'admin' );
+	await page.goto( `${ BASE }/wp-admin/admin.php?page=wc-settings&tab=products&section=wcboost_buy_now` );
+	const note = await page.$( '.wcboost-buy-now-site-editor-note' );
+	const result = note ? { text: await note.textContent(), href: await note.$eval( 'a', ( a ) => a.href ) } : null;
+	await page.context().close();
+	return result;
+}
+
 module.exports = async function ( browser ) {
 	const t = createReporter( 'block' );
 	const ids = loadIds();
@@ -44,8 +55,22 @@ module.exports = async function ( browser ) {
 			const review = await page.$$eval( '#order_review .cart_item .product-name', ( els ) => els.map( ( e ) => e.textContent.replace( /\s+/g, ' ' ).trim() ) );
 			t.check( 'block button bought the selected variation', review.length === 1 && /Shirt/.test( review[ 0 ] ) && /S/.test( review[ 0 ] ), review );
 		}
+
+		// Settings note when the template contains the block.
+		{
+			const note = await settingsNote( browser );
+			t.check( 'settings note links to the Site Editor', !! note && /site-editor\.php/.test( note.href ) && /single-product/.test( decodeURIComponent( note.href ) ), note );
+			t.check( 'settings note says the automatic button is skipped', !! note && /already contains the block/.test( note.text ), note );
+		}
 	} finally {
 		site( 'block-template', 'off' );
+	}
+
+	// Settings note without the block in the template.
+	{
+		const note = await settingsNote( browser );
+		t.check( 'settings note shown for a block theme', !! note && /Site Editor/.test( note.text ), note );
+		t.check( 'settings note does not claim the template has the block', !! note && ! /already contains the block/.test( note.text ), note );
 	}
 
 	// Without the block in the template, the automatic button is back.
