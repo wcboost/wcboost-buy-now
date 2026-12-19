@@ -87,7 +87,7 @@ jobs:
         run: tests/bin/build-zip.sh "$RUNNER_TEMP/zip"
 
       # The download is a zip with the wcboost-buy-now/ folder inside, ready to install.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: wcboost-buy-now
           path: |
