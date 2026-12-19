@@ -96,7 +96,7 @@ class Frontend {
 
 		$html = sprintf(
 			'<a href="%s" class="%s" rel="nofollow">%s</a>',
-			esc_url( add_query_arg( Handler::REQUEST_KEY, $product->get_id(), $product->get_permalink() ) ),
+			esc_url( Helper::get_buy_now_url( $product ) ),
 			esc_attr( implode( ' ', array_filter( $classes ) ) ),
 			esc_html( Helper::get_button_text( $product ) )
 		);

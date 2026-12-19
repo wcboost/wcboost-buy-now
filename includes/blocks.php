@@ -78,7 +78,7 @@ class Blocks {
 		}
 
 		$is_simple   = $product->is_type( 'simple' );
-		$direct_url  = add_query_arg( Handler::REQUEST_KEY, $product->get_id(), $product->get_permalink() );
+		$direct_url  = Helper::get_buy_now_url( $product );
 		$on_its_page = is_product() && get_queried_object_id() === $product->get_id();
 
 		if ( $is_simple && ! $product->is_purchasable() ) {
