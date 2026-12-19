@@ -43,6 +43,13 @@ final class Plugin {
 	public $blocks;
 
 	/**
+	 * Shortcode.
+	 *
+	 * @var Shortcode
+	 */
+	public $shortcode;
+
+	/**
 	 * Get the instance.
 	 *
 	 * @return Plugin
@@ -63,9 +70,10 @@ final class Plugin {
 
 		add_action( 'init', array( $this, 'load_textdomain' ) );
 
-		$this->handler  = new Handler( new Saved_Cart() );
-		$this->frontend = new Frontend();
-		$this->blocks   = new Blocks();
+		$this->handler   = new Handler( new Saved_Cart() );
+		$this->frontend  = new Frontend();
+		$this->blocks    = new Blocks();
+		$this->shortcode = new Shortcode();
 
 		if ( is_admin() ) {
 			new Admin\Settings();
@@ -91,6 +99,7 @@ final class Plugin {
 		require_once __DIR__ . '/frontend.php';
 		require_once __DIR__ . '/button.php';
 		require_once __DIR__ . '/blocks.php';
+		require_once __DIR__ . '/shortcode.php';
 
 		if ( is_admin() ) {
 			require_once __DIR__ . '/admin/settings.php';
