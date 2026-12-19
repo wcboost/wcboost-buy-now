@@ -29,6 +29,7 @@ WCBoost - Buy Now works differently:
 * Works with simple, variable and grouped products, and product add-ons that use WooCommerce's standard add-to-cart process.
 * Optional Buy Now button on shop and archive pages (simple products).
 * Buy Now Button block for the block editor and Site Editor: place it in the single product template, inside a Product Collection, or on any page with a chosen product.
+* Each product's Buy Now link, with a Copy button, on the product edit screen (simple products and each variation).
 * Supports both the classic checkout and the Checkout block.
 * Logged-in customers: their account cart is protected too, even if they log in during checkout.
 * Protects against stale checkouts: if the cart changes in another browser tab, the customer is asked to review the order before paying.
