@@ -16,8 +16,8 @@ concurrency:
 permissions:
   contents: read
 
-# Only GitHub-owned actions are used. PHP comes from the runner (PHPCS) and from
-# the official php and wordpress:cli Docker images.
+# PHP comes from shivammathur/setup-php, pinned to a release commit. It is the only
+# non-GitHub action allowed in the wcboost organization.
 jobs:
   phpunit:
     name: PHPUnit (PHP ${{ matrix.php }}, WP ${{ matrix.wp }}, WC ${{ matrix.wc }})
@@ -46,8 +46,17 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Set up PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, pdo_sqlite, zip, gd, intl
+          ini-values: memory_limit=1G
+          coverage: none
+          tools: composer:v2, wp-cli
+
       - name: Run PHPUnit
-        run: tests/bin/phpunit-docker.sh ${{ matrix.php }} ${{ matrix.wp }} ${{ matrix.wc }}
+        run: tests/bin/phpunit.sh ${{ matrix.php }} ${{ matrix.wp }} ${{ matrix.wc }}
 
   phpcs:
     name: PHPCS
@@ -55,6 +64,15 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: '8.4'
+          extensions: mysqli, pdo_sqlite, zip, gd, intl
+          ini-values: memory_limit=1G
+          coverage: none
+          tools: composer:v2, wp-cli
 
       - name: Install Composer dependencies
         run: |
@@ -94,6 +112,15 @@ jobs:
             ${{ runner.temp }}/zip/
             !${{ runner.temp }}/zip/*.zip
           retention-days: 14
+
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: '8.4'
+          extensions: mysqli, pdo_sqlite, zip, gd, intl
+          ini-values: memory_limit=1G
+          coverage: none
+          tools: composer:v2, wp-cli
 
       - name: Plugin Check
         run: tests/bin/plugin-check.sh "$RUNNER_TEMP/zip/wcboost-buy-now.zip"
