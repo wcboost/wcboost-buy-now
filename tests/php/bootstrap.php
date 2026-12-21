@@ -6,7 +6,7 @@
  * - WP_CORE_DIR: WordPress copy, with WooCommerce in wp-content/plugins/woocommerce.
  * - WP_DB_NAME, WP_DB_USER, WP_DB_PASSWORD, WP_DB_HOST: test database.
  *
- * Run it with tests/bin/phpunit-docker.sh.
+ * Run it with tests/bin/phpunit.sh.
  *
  * @package WCBoost\BuyNow\Tests
  */

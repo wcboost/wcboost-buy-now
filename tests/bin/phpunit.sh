@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 #
-# Run the PHPUnit tests in the official php Docker image.
+# Run the PHPUnit tests with the PHP on the PATH (in CI: shivammathur/setup-php).
 #
-# Usage: tests/bin/phpunit-docker.sh <php> <wp> <wc>
-#   php  PHP version of the php:<php>-cli image, e.g. 7.4 or 8.4.
+# Usage: tests/bin/phpunit.sh <php> <wp> <wc>
+#   php  PHP version the job asked for, e.g. 7.4 or 8.4. The script stops if the
+#        PHP on the PATH is another version.
 #   wp   WordPress branch, e.g. 6.4 or 7.2. The newest release of that branch is used,
 #        for both WordPress core and the WordPress test library (wp-phpunit).
 #   wc   WooCommerce release, e.g. 8.0.0, or "latest" for the latest stable release.
 #
-# Needs docker, composer, curl, tar and unzip on the host, and MySQL on
+# Needs php (with mysqli), composer, curl, tar and unzip, and MySQL on
 # 127.0.0.1:3306 (user root, password root, database wordpress_test).
 # WP_CORE_DIR (default /tmp/wp-tests/<wp>/wordpress) can point to a ready WordPress copy.
 #
@@ -24,18 +25,23 @@ WP_BRANCH=$2
 WC_VERSION=$3
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-WP_CORE_DIR=${WP_CORE_DIR:-/tmp/wp-tests/$WP_BRANCH/wordpress}
+export WP_CORE_DIR=${WP_CORE_DIR:-/tmp/wp-tests/$WP_BRANCH/wordpress}
 WC_DIR=$WP_CORE_DIR/wp-content/plugins/woocommerce
-IMAGE=php:$PHP_VERSION-cli
-CONTAINER=wcboost-phpunit
 
 cd "$ROOT"
+
+ACTUAL_PHP=$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')
+if [ "$ACTUAL_PHP" != "$PHP_VERSION" ]; then
+	echo "PHP $PHP_VERSION was asked for, but php on the PATH is $ACTUAL_PHP."
+	exit 1
+fi
+php -r 'echo "PHP ", PHP_VERSION, PHP_EOL;'
 
 # Composer dependencies for the PHP version under test, with the test library of the WordPress branch.
 # composer.json is changed only while the dependencies are resolved.
 cp composer.json /tmp/composer.json.orig
 trap 'cp /tmp/composer.json.orig "$ROOT/composer.json"' EXIT
-composer config platform.php "$(docker run --rm "$IMAGE" php -r 'echo PHP_VERSION;')"
+composer config platform.php "$(php -r 'echo PHP_VERSION;')"
 composer require --dev --no-update --no-interaction "wp-phpunit/wp-phpunit:$WP_BRANCH.*"
 composer update --no-interaction --no-progress --prefer-dist
 cp /tmp/composer.json.orig composer.json
@@ -65,16 +71,7 @@ fi
 
 echo "WordPress $(grep -oP "wp_version = '\K[^']+" "$WP_CORE_DIR/wp-includes/version.php"), WooCommerce $(grep -m1 -oP '^\s*\*\s*Version:\s*\K\S+' "$WC_DIR/woocommerce.php")"
 
-# PHP in Docker, sharing the host network for MySQL.
-docker rm -f "$CONTAINER" > /dev/null 2>&1 || true
-docker run --name "$CONTAINER" -d --network host \
-	-v "$ROOT:$ROOT" -v "$WP_CORE_DIR:$WP_CORE_DIR" -w "$ROOT" \
-	-e WP_CORE_DIR="$WP_CORE_DIR" \
-	-e WP_DB_HOST="${WP_DB_HOST:-127.0.0.1}" -e WP_DB_USER="${WP_DB_USER:-root}" \
-	-e WP_DB_PASSWORD="${WP_DB_PASSWORD:-root}" -e WP_DB_NAME="${WP_DB_NAME:-wordpress_test}" \
-	"$IMAGE" sleep infinity > /dev/null
-trap 'cp /tmp/composer.json.orig "$ROOT/composer.json"; docker rm -f "$CONTAINER" > /dev/null 2>&1 || true' EXIT
-docker exec "$CONTAINER" sh -c 'docker-php-ext-install mysqli > /dev/null 2>&1'
-docker exec "$CONTAINER" php -v | head -1
+export WP_DB_HOST="${WP_DB_HOST:-127.0.0.1}" WP_DB_USER="${WP_DB_USER:-root}"
+export WP_DB_PASSWORD="${WP_DB_PASSWORD:-root}" WP_DB_NAME="${WP_DB_NAME:-wordpress_test}"
 
-docker exec "$CONTAINER" php -d error_reporting=E_ALL -d display_errors=On vendor/bin/phpunit
+php -d error_reporting=E_ALL -d display_errors=On vendor/bin/phpunit
