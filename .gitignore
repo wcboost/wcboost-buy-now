@@ -2,3 +2,7 @@ node_modules/
 .DS_Store
 *.log
 *.zip
+/vendor/
+composer.lock
+.phpunit.result.cache
+/build-zip/
