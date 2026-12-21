@@ -18,7 +18,8 @@ concurrency:
 permissions:
   contents: read
 
-# Only GitHub-owned actions are used. PHP comes from the official php Docker images.
+# PHP comes from shivammathur/setup-php, pinned to a release commit. It is the only
+# non-GitHub action allowed in the wcboost organization.
 jobs:
   phpunit:
     name: PHPUnit (PHP ${{ matrix.php }}, WP ${{ matrix.wp }}, WC ${{ matrix.wc }})
@@ -46,8 +47,17 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Set up PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, pdo_sqlite, zip, gd, intl
+          ini-values: memory_limit=1G
+          coverage: none
+          tools: composer:v2, wp-cli
+
       - name: Run PHPUnit
-        run: tests/bin/phpunit-docker.sh ${{ matrix.php }} ${{ matrix.wp }} ${{ matrix.wc }}
+        run: tests/bin/phpunit.sh ${{ matrix.php }} ${{ matrix.wp }} ${{ matrix.wc }}
 
   e2e:
     name: E2E (PHP 8.4, WP 7.2, WC latest)
@@ -61,7 +71,13 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Set up PHP 8.4
-        run: tests/bin/php-docker.sh 8.4
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: '8.4'
+          extensions: mysqli, pdo_sqlite, zip, gd, intl
+          ini-values: memory_limit=1G
+          coverage: none
+          tools: composer:v2, wp-cli
 
       - name: Install Playwright
         working-directory: tests/e2e
