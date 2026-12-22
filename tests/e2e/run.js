@@ -66,7 +66,20 @@ async function waitForServer() {
 
 	const log = path.join( WP_DIR, 'debug.log' );
 	if ( fs.existsSync( log ) ) {
-		const pluginErrors = fs.readFileSync( log, 'utf8' ).split( '\n' ).filter( ( l ) => l.includes( 'wcboost-buy-now' ) );
+		// Errors in the plugin's own files, or about its text domain. Matching the plugin
+		// folder (not just the slug) keeps out errors from files under tests/e2e/.site,
+		// whose path contains the slug too when the repository folder is named after it.
+		const pluginDir = path.resolve( __dirname, '..', '..' ) + path.sep;
+		const testsDir = path.join( pluginDir, 'tests' ) + path.sep;
+		const pluginErrors = fs
+			.readFileSync( log, 'utf8' )
+			.split( '\n' )
+			.filter(
+				( l ) =>
+					( l.includes( pluginDir ) && ! l.includes( testsDir ) ) ||
+					l.includes( 'plugins/wcboost-buy-now/' ) ||
+					l.includes( '<code>wcboost-buy-now</code>' )
+			);
 		if ( pluginErrors.length ) {
 			console.log( '\nPHP errors from the plugin:\n' + pluginErrors.join( '\n' ) );
 			failures++;
