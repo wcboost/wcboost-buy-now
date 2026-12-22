@@ -42,7 +42,7 @@ foreach ( array( 'S' => 15, 'L' => 17 ) as $size => $price ) {
 	$variation->set_parent_id( $ids['v'] );
 	$variation->set_attributes( array( 'size' => $size ) );
 	$variation->set_regular_price( $price );
-	$variation->save();
+	$ids[ 'v' . strtolower( $size ) ] = $variation->save();
 }
 
 $grouped = new WC_Product_Grouped();

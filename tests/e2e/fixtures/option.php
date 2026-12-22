@@ -7,6 +7,7 @@
  *   reset-customer                 Empty the cart and sessions of the "customer" account.
  *   block-template on|off          Add the Buy Now Button block to the single product template (or remove the override).
  *   block-page <content>           Create a page with the given block content, prints its ID.
+ *   buy-now-url "<id> [qty]"       Print Helper::get_buy_now_url() for a product or variation.
  *   <option_name> <value>          Update an option.
  */
 require __DIR__ . '/bootstrap.php';
@@ -66,6 +67,12 @@ if ( 'block-template' === $command ) {
 		);
 		wp_set_post_terms( $post_id, get_stylesheet(), 'wp_theme' );
 	}
+	exit( 0 );
+}
+
+if ( 'buy-now-url' === $command ) {
+	$args = explode( ' ', $value );
+	echo \WCBoost\BuyNow\Helper::get_buy_now_url( wc_get_product( absint( $args[0] ) ), isset( $args[1] ) ? absint( $args[1] ) : 1 );
 	exit( 0 );
 }
 
