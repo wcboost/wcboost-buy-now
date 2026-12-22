@@ -112,7 +112,7 @@ class Handler {
 
 		$this->saved_cart->maybe_recover();
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Same as WooCommerce's add-to-cart requests.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Same as WooCommerce's add-to-cart requests. Only checked with is_numeric() here.
 		if ( empty( $_REQUEST[ self::REQUEST_KEY ] ) || ! is_numeric( wp_unslash( $_REQUEST[ self::REQUEST_KEY ] ) ) ) {
 			return;
 		}
