@@ -72,6 +72,10 @@ Details that are easy to break:
 - `assets/js/buy-now.js` (jQuery) submits the form with `HTMLFormElement.prototype.submit` on purpose, to bypass the AJAX add-to-cart handlers themes attach to the form. It also mirrors WooCommerce's variation events to disable the buttons until a variation is chosen.
 - The block's `style` and `viewScript` in `block.json` are the `wcboost-buy-now` handles registered by `Frontend::register_assets()` on `init` at priority 5, before the block is registered.
 
+### Orders screen
+
+`Handler::record_order()` marks the Buy Now order with order meta `_wcboost_buy_now` = `yes` (`Handler::ORDER_META`). `Admin\Orders` (`includes/admin/orders.php`) adds a "Buy Now orders" dropdown to the Orders screen and limits the list with a meta query, for HPOS (`woocommerce_order_list_table_*`) and for the legacy posts screen (`restrict_manage_posts` + `request`).
+
 ### Settings
 
 `Admin\Settings` adds a section under WooCommerce > Settings > Products > Buy Now. Option names are `wcboost_buy_now_*`, defaults live in `Helper::defaults()`, and code reads them with `Helper::get_option( 'name_without_prefix' )`. A new option must also be added to the list in `uninstall.php`.

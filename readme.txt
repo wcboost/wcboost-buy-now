@@ -32,6 +32,7 @@ WCBoost - Buy Now works differently:
 * Supports both the classic checkout and the Checkout block.
 * Logged-in customers: their account cart is protected too, even if they log in during checkout.
 * Protects against stale checkouts: if the cart changes in another browser tab, the customer is asked to review the order before paying.
+* Orders placed with Buy Now are marked, and a "Buy Now orders" filter on the Orders screen lists them.
 * Compatible with High-Performance Order Storage (HPOS).
 
 = Settings =

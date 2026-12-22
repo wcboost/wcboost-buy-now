@@ -8,6 +8,7 @@
  *   block-template on|off          Add the Buy Now Button block to the single product template (or remove the override).
  *   block-page <content>           Create a page with the given block content, prints its ID.
  *   order-meta <order id>          Print the _wcboost_buy_now meta of an order (empty if not set).
+ *   order-storage hpos|legacy      Switch the order storage (orders aren't synced, each storage keeps its own).
  *   <option_name> <value>          Update an option.
  */
 require __DIR__ . '/bootstrap.php';
@@ -72,6 +73,12 @@ if ( 'block-template' === $command ) {
 
 if ( 'block-page' === $command ) {
 	echo wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Block page', 'post_content' => $value ) );
+	exit( 0 );
+}
+
+if ( 'order-storage' === $command ) {
+	add_filter( 'wc_allow_changing_orders_storage_while_sync_is_pending', '__return_true' );
+	update_option( 'woocommerce_custom_orders_table_enabled', 'hpos' === $value ? 'yes' : 'no' );
 	exit( 0 );
 }
 
