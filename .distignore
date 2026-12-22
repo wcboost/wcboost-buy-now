@@ -1,0 +1,23 @@
+# Files and folders left out of the release zip (tests/bin/build-zip.sh).
+/.git
+/.github
+/.claude
+/.cursor
+/.distignore
+/.gitignore
+/.phpunit.result.cache
+/build-zip
+/CLAUDE.md
+/CLAUDE.local.md
+/composer.json
+/composer.lock
+/docs
+/node_modules
+/package.json
+/package-lock.json
+/phpcs.xml
+/phpunit.xml.dist
+/tests
+/vendor
+*.log
+.DS_Store
