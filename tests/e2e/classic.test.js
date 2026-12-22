@@ -1,7 +1,7 @@
 /**
  * Buy Now with the classic (shortcode) cart and checkout.
  */
-const { BASE, loadIds, site, addToCart, buyNow, login, createReporter } = require( './lib/helpers' );
+const { BASE, loadIds, site, cart, addToCart, buyNow, login, createReporter } = require( './lib/helpers' );
 
 async function reviewItems( page ) {
 	await page.waitForSelector( '#order_review .cart_item' );
@@ -263,6 +263,34 @@ module.exports = async function ( browser ) {
 		t.check( 'no button on a disabled variable product', ( await page.$$( '.wcboost-buy-now-button' ) ).length === 0 );
 	} finally {
 		site( 'product-meta-delete', `${ ids.v } _wcboost_buy_now_disabled` );
+	}
+
+	// Buy Now links from Helper::get_buy_now_url(): a simple product with a quantity, and a variation.
+	if ( ids.vs && ids.vl ) {
+		{
+			const page = await newPage();
+			await addToCart( page, ids.a, 1 );
+			await page.goto( site( 'buy-now-url', `${ ids.b } 2` ) );
+			t.check( 'simple product link goes to the checkout', new RegExp( `page_id=${ ids.checkout }` ).test( page.url() ), page.url() );
+			await t.checkCart( 'simple product link bought the quantity', page, { Bravo: 2 } );
+			await page.goto( `${ BASE }/?post_type=product` );
+			await t.checkCart( 'saved cart restored after a link', page, { Alpha: 1 } );
+		}
+
+		{
+			const page = await newPage();
+			await addToCart( page, ids.a, 1 );
+			await page.goto( site( 'buy-now-url', `${ ids.vl } 2` ) );
+			t.check( 'variation link goes to the checkout', new RegExp( `page_id=${ ids.checkout }` ).test( page.url() ), page.url() );
+			const review = await reviewItems( page );
+			t.check( 'variation link bought that variation', 1 === review.length && /Shirt/.test( review[ 0 ] ) && /\bL\b/.test( review[ 0 ] ), review );
+			const items = await cart( page );
+			t.check( 'variation link bought the quantity', 1 === Object.keys( items ).length && 2 === Object.values( items )[ 0 ], items );
+			await page.goto( `${ BASE }/?post_type=product` );
+			await t.checkCart( 'saved cart restored after a variation link', page, { Alpha: 1 } );
+		}
+	} else {
+		t.check( 'ids.json has variation IDs (run "npm run setup" again)', false );
 	}
 
 	return t.failures;
