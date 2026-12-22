@@ -76,6 +76,8 @@ Details that are easy to break:
 
 `Admin\Product` (`includes/admin/product.php`) shows the read-only Buy Now link (`Helper::get_buy_now_url()`) with a Copy button: in the General tab for simple products (`show_if_simple`) and in each variation's panel (`woocommerce_variation_options_pricing`). It is skipped for unsupported products, new products, and variations with an "Any …" attribute. The copy script and styles are inline, with no build step.
 
+The General tab also has the "Disable Buy Now" checkbox (`hide_if_external`), saved on `woocommerce_admin_process_product_object` as product meta `_wcboost_buy_now_disabled` = `yes` (`Helper::DISABLED_META`; deleted when unchecked, and on uninstall). `Helper::is_product_disabled()` reads it (variations read their parent) and `Helper::is_product_supported()` calls it, so every button, the block, links and `Handler::start()` follow it.
+
 ### Settings
 
 `Admin\Settings` adds a section under WooCommerce > Settings > Products > Buy Now. Option names are `wcboost_buy_now_*`, defaults live in `Helper::defaults()`, and code reads them with `Helper::get_option( 'name_without_prefix' )`. A new option must also be added to the list in `uninstall.php`.
