@@ -30,6 +30,7 @@ WCBoost - Buy Now works differently:
 * Optional Buy Now button on shop and archive pages (simple products).
 * Buy Now Button block for the block editor and Site Editor: place it in the single product template, inside a Product Collection, or on any page with a chosen product.
 * Supports both the classic checkout and the Checkout block.
+* A "Your saved items are back in your cart" notice, with a View cart button, once the saved cart is put back (can be turned off).
 * Logged-in customers: their account cart is protected too, even if they log in during checkout.
 * Protects against stale checkouts: if the cart changes in another browser tab, the customer is asked to review the order before paying.
 * Compatible with High-Performance Order Storage (HPOS).
@@ -78,6 +79,7 @@ Filters:
 * `wcboost_buy_now_template_has_block( $has_block )` — whether to skip the automatic button because the template has the block.
 * `wcboost_buy_now_restore_cart_items`, `wcboost_buy_now_restore_coupons`
 * `wcboost_buy_now_checkout_notice`
+* `wcboost_buy_now_restore_notice( $message, $count, $reason )` — the notice shown when the saved items are back in the cart. Return an empty string to skip it.
 
 == Changelog ==
 
