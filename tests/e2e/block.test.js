@@ -69,7 +69,8 @@ module.exports = async function ( browser ) {
 			await page.goto( `${ BASE }/?p=${ ids.v }` );
 			await page.waitForFunction( () => document.querySelector( '.wcboost-buy-now-button' ).classList.contains( 'disabled' ), null, { timeout: 5000 } ).catch( () => {} );
 			t.check( '[new form] button disabled until every attribute is chosen', await page.$eval( '.wcboost-buy-now-button', ( b ) => b.classList.contains( 'disabled' ) ) );
-			await page.click( '.wc-block-add-to-cart-with-options-variation-selector-attribute-options__pill:has(input[value="L"])' );
+			// WooCommerce 11.4+ renders the attribute options as filter chips (buttons); older versions as pills with radio inputs.
+			await page.click( 'button.wc-block-product-filter-chips__item[value="L"], .wc-block-add-to-cart-with-options-variation-selector-attribute-options__pill:has(input[value="L"])' );
 			await page.waitForFunction( () => ! document.querySelector( '.wcboost-buy-now-button' ).classList.contains( 'disabled' ), null, { timeout: 5000 } ).catch( () => {} );
 			t.check( '[new form] button enabled after choosing', ! ( await page.$eval( '.wcboost-buy-now-button', ( b ) => b.classList.contains( 'disabled' ) ) ) );
 			await Promise.all( [ page.waitForURL( checkoutUrl( ids ) ), page.click( '.wcboost-buy-now-button' ) ] );
