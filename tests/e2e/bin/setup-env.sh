@@ -2,7 +2,7 @@
 # Build a throwaway WordPress + WooCommerce site (SQLite, no MySQL needed) for the e2e tests.
 #
 # Usage: tests/e2e/bin/setup-env.sh
-# Env:   ENV_DIR (default: tests/e2e/.site), WP_VERSION (6.8.3), WC_VERSION (10.3.0), PORT (8899)
+# Env:   ENV_DIR (default: tests/e2e/.site), WP_VERSION (6.8.3), WC_VERSION (10.3.0 or "latest"), PORT (8899)
 set -euo pipefail
 
 E2E_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -19,7 +19,12 @@ cd "$ENV_DIR/src"
 [ -d wordpress ] || git clone -q --depth 1 --branch "$WP_VERSION" https://github.com/WordPress/WordPress.git wordpress
 [ -d sqlite ] || git clone -q --depth 1 https://github.com/WordPress/sqlite-database-integration.git sqlite
 if [ ! -d woocommerce ]; then
-	curl -sSL -o woocommerce.zip "https://github.com/woocommerce/woocommerce/releases/download/$WC_VERSION/woocommerce.zip"
+	if [ "$WC_VERSION" = "latest" ]; then
+		WC_URL=https://github.com/woocommerce/woocommerce/releases/latest/download/woocommerce.zip
+	else
+		WC_URL=https://github.com/woocommerce/woocommerce/releases/download/$WC_VERSION/woocommerce.zip
+	fi
+	curl -fsSL -o woocommerce.zip "$WC_URL"
 	unzip -q woocommerce.zip && rm woocommerce.zip
 fi
 
