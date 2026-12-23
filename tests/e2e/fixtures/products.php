@@ -45,6 +45,24 @@ foreach ( array( 'S' => 15, 'L' => 17 ) as $size => $price ) {
 	$ids[ 'v' . strtolower( $size ) ] = $variation->save();
 }
 
+// A variation with "Any Color" and a fixed size.
+$color = new WC_Product_Attribute();
+$color->set_name( 'Color' );
+$color->set_options( array( 'Red', 'Blue' ) );
+$color->set_visible( true );
+$color->set_variation( true );
+
+$cap = new WC_Product_Variable();
+$cap->set_name( 'Cap' );
+$cap->set_attributes( array( $attribute, $color ) );
+$ids['cap'] = $cap->save();
+
+$variation = new WC_Product_Variation();
+$variation->set_parent_id( $ids['cap'] );
+$variation->set_attributes( array( 'size' => 'L', 'color' => '' ) );
+$variation->set_regular_price( 12 );
+$ids['capany'] = $variation->save();
+
 $grouped = new WC_Product_Grouped();
 $grouped->set_name( 'Group' );
 $grouped->set_children( array( $ids['a'], $ids['b'] ) );

@@ -212,7 +212,7 @@ module.exports = async function ( browser ) {
 	site( 'wcboost_buy_now_loop_enable', 'no' );
 
 	// Buy Now links from Helper::get_buy_now_url(): a simple product with a quantity, and a variation.
-	if ( ids.vs && ids.vl ) {
+	if ( ids.vs && ids.vl && ids.capany ) {
 		{
 			const page = await newPage();
 			await addToCart( page, ids.a, 1 );
@@ -234,6 +234,25 @@ module.exports = async function ( browser ) {
 			t.check( 'variation link bought the quantity', 1 === Object.keys( items ).length && 2 === Object.values( items )[ 0 ], items );
 			await page.goto( `${ BASE }/?post_type=product` );
 			await t.checkCart( 'saved cart restored after a variation link', page, { Alpha: 1 } );
+		}
+
+		// "Any Color": the link can't choose the color, so the customer does it on the product page.
+		{
+			const page = await newPage();
+			await addToCart( page, ids.a, 1 );
+			await page.goto( site( 'buy-now-url', `${ ids.capany }` ) );
+			t.check( '"Any" variation link stays on the product page', await page.isVisible( 'form.variations_form' ), page.url() );
+			t.check( '"Any" variation link shows the WooCommerce error', /Color is a required field/.test( await page.textContent( 'body' ) ) );
+			await t.checkCart( 'cart unchanged after an "Any" variation link', page, { Alpha: 1 } );
+			t.check( '"Any" variation link keeps the size of the variation', 'L' === await page.inputValue( 'select[name="attribute_size"]' ) );
+			await page.selectOption( 'select[name="attribute_color"]', 'Red' );
+			await page.waitForSelector( '.wcboost-buy-now-button:not(.disabled)' );
+			await Promise.all( [
+				page.waitForURL( new RegExp( `page_id=${ ids.checkout }` ) ),
+				page.click( 'button.wcboost-buy-now-button' ),
+			] );
+			const review = await reviewItems( page );
+			t.check( 'Buy Now works after choosing the "Any" attribute', 1 === review.length && /Cap/.test( review[ 0 ] ) && /Red/.test( review[ 0 ] ), review );
 		}
 	} else {
 		t.check( 'ids.json has variation IDs (run "npm run setup" again)', false );
