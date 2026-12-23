@@ -52,7 +52,7 @@ class Button {
 
 		$text       = '' !== (string) $args['text'] ? $args['text'] : Helper::get_button_text( $product );
 		$classes    = implode( ' ', (array) $args['classes'] );
-		$direct_url = add_query_arg( Handler::REQUEST_KEY, $product->get_id(), $product->get_permalink() );
+		$direct_url = Helper::get_buy_now_url( $product );
 
 		if ( self::is_on_product_page( $product ) ) {
 			// The script finds the product's add-to-cart form and submits it, or follows the fallback URL.

@@ -1,7 +1,7 @@
 /**
  * Buy Now with the classic (shortcode) cart and checkout.
  */
-const { BASE, loadIds, site, addToCart, buyNow, login, createReporter } = require( './lib/helpers' );
+const { BASE, loadIds, site, cart, addToCart, buyNow, login, receivedOrderId, restoreNotice, createReporter } = require( './lib/helpers' );
 
 async function reviewItems( page ) {
 	await page.waitForSelector( '#order_review .cart_item' );
@@ -45,8 +45,23 @@ module.exports = async function ( browser ) {
 		t.check( 'no "added to your cart" message', ! /has been added to your cart/.test( html ) );
 		await t.checkCart( 'reading the cart via REST does not end Buy Now', page, { Bravo: 1 } );
 		await page.goto( `${ BASE }/?post_type=product` );
+		t.check( 'restore notice after leaving checkout', 'Your 2 saved items are back in your cart.' === await restoreNotice( page ), await restoreNotice( page ) );
 		await t.checkCart( 'saved cart restored after leaving checkout', page, { Alpha: 2 } );
+		await page.goto( `${ BASE }/?post_type=product` );
+		t.check( 'restore notice shown only once', '' === await restoreNotice( page ) );
 	}
+
+	// The restore notice can be turned off.
+	site( 'wcboost_buy_now_restore_notice', 'no' );
+	{
+		const page = await newPage();
+		await addToCart( page, ids.a, 1 );
+		await buyNow( page, ids.b, ids );
+		await page.goto( `${ BASE }/?post_type=product` );
+		t.check( 'no restore notice when turned off', '' === await restoreNotice( page ) );
+		await t.checkCart( 'saved cart still restored with the notice off', page, { Alpha: 1 } );
+	}
+	site( 'wcboost_buy_now_restore_notice', 'yes' );
 
 	// Merge mode keeps the Buy Now product.
 	site( 'wcboost_buy_now_abandon_action', 'merge' );
@@ -67,9 +82,23 @@ module.exports = async function ( browser ) {
 		await buyNow( page, ids.b, ids );
 		await placeOrder( page );
 		await page.waitForURL( /order-received/ );
+		t.check( 'Buy Now order marked with order meta', site( 'order-meta', receivedOrderId( page ) ) === 'yes', page.url() );
+		let notice = await restoreNotice( page );
 		await t.checkCart( 'saved cart restored after the order', page, { Alpha: 3 } );
 		await page.goto( `${ BASE }/?post_type=product` );
+		notice = notice || ( await restoreNotice( page ) );
+		t.check( 'restore notice after the order (thank-you page or next page)', 'Your 3 saved items are back in your cart.' === notice, notice );
 		await t.checkCart( 'cart still correct after browsing on', page, { Alpha: 3 } );
+	}
+
+	// A regular checkout order is not marked as a Buy Now order.
+	{
+		const page = await newPage();
+		await addToCart( page, ids.a, 1 );
+		await page.goto( `${ BASE }/?page_id=${ ids.checkout }` );
+		await placeOrder( page );
+		await page.waitForURL( /order-received/ );
+		t.check( 'regular order has no Buy Now order meta', site( 'order-meta', receivedOrderId( page ) ) === '', page.url() );
 	}
 
 	// Variable product.
@@ -155,6 +184,7 @@ module.exports = async function ( browser ) {
 		await page.goto( `${ BASE }/?wcboost-buy-now=${ ids.c }` );
 		await page.waitForURL( new RegExp( `page_id=${ ids.checkout }` ) );
 		await t.checkCart( 'second Buy Now has only the new product', page, { Charlie: 1 } );
+		t.check( 'no restore notice on a chained Buy Now checkout', '' === await restoreNotice( page ), await restoreNotice( page ) );
 		await page.goto( `${ BASE }/?post_type=product` );
 		await t.checkCart( 'original cart intact after chained Buy Now', page, { Alpha: 2 } );
 	}
@@ -210,6 +240,149 @@ module.exports = async function ( browser ) {
 		await t.checkCart( 'shop page Buy Now', page, { Bravo: 1 } );
 	}
 	site( 'wcboost_buy_now_loop_enable', 'no' );
+
+	// "Disable Buy Now" on the product edit screen.
+	site( 'wcboost_buy_now_loop_enable', 'yes' );
+	try {
+		{
+			const page = await newPage();
+			await login( page, 'admin' );
+			await page.goto( `${ BASE }/wp-admin/post.php?post=${ ids.b }&action=edit` );
+			await page.check( '#_wcboost_buy_now_disabled' );
+			await Promise.all( [ page.waitForURL( /message=/ ), page.click( '#publish' ) ] );
+			t.check( 'edit screen saves Disable Buy Now', site( 'product-meta', `${ ids.b } _wcboost_buy_now_disabled` ) === 'yes' );
+			t.check( 'Disable Buy Now stays checked after saving', await page.isChecked( '#_wcboost_buy_now_disabled' ) );
+			await page.goto( `${ BASE }/wp-admin/post.php?post=${ ids.e }&action=edit` );
+			t.check( 'no Disable Buy Now checkbox for external products', ! ( await page.isVisible( '#_wcboost_buy_now_disabled' ) ) );
+			await page.goto( `${ BASE }/wp-admin/post.php?post=${ ids.g }&action=edit` );
+			t.check( 'Disable Buy Now checkbox for grouped products', await page.isVisible( '#_wcboost_buy_now_disabled' ) );
+			t.check( 'no price field for grouped products', ! ( await page.isVisible( '#_regular_price' ) ) );
+			await page.check( '#_wcboost_buy_now_disabled' );
+			await Promise.all( [ page.waitForURL( /message=/ ), page.click( '#publish' ) ] );
+			await page.goto( `${ BASE }/?p=${ ids.g }` );
+			t.check( 'no button on a disabled grouped product', ( await page.$$( '.wcboost-buy-now-button' ) ).length === 0 );
+			site( 'product-meta-delete', `${ ids.g } _wcboost_buy_now_disabled` );
+		}
+
+		{
+			const page = await newPage();
+			await page.goto( `${ BASE }/?p=${ ids.b }` );
+			t.check( 'no button on the page of a disabled product', ( await page.$$( '.wcboost-buy-now-button' ) ).length === 0 );
+			await page.goto( `${ BASE }/?p=${ ids.a }` );
+			t.check( 'other products keep the button', ( await page.$$( '.wcboost-buy-now-button' ) ).length === 1 );
+			await page.goto( `${ BASE }/?post_type=product` );
+			const hrefs = await page.$$eval( 'a.wcboost-buy-now-button', ( a ) => a.map( ( e ) => e.getAttribute( 'href' ) ) );
+			t.check( 'no shop button for a disabled product', hrefs.length === 2 && ! hrefs.some( ( h ) => h.includes( `wcboost-buy-now=${ ids.b }` ) ), hrefs );
+
+			await addToCart( page, ids.a, 1 );
+			await page.goto( `${ BASE }/?p=${ ids.b }&wcboost-buy-now=${ ids.b }` );
+			t.check( 'a Buy Now link to a disabled product does not go to the checkout', ! new RegExp( `page_id=${ ids.checkout }` ).test( page.url() ), page.url() );
+			await t.checkCart( 'a Buy Now link to a disabled product leaves the cart alone', page, { Alpha: 1 } );
+		}
+
+		{
+			const page = await newPage();
+			await login( page, 'admin' );
+			await page.goto( `${ BASE }/wp-admin/post.php?post=${ ids.b }&action=edit` );
+			await page.uncheck( '#_wcboost_buy_now_disabled' );
+			await Promise.all( [ page.waitForURL( /message=/ ), page.click( '#publish' ) ] );
+			t.check( 'unchecking Disable Buy Now removes the meta', site( 'product-meta', `${ ids.b } _wcboost_buy_now_disabled` ) === '' );
+		}
+	} finally {
+		site( 'product-meta-delete', `${ ids.b } _wcboost_buy_now_disabled` );
+		site( 'wcboost_buy_now_loop_enable', 'no' );
+	}
+
+	// Variations follow their parent product.
+	site( 'product-meta', `${ ids.v } _wcboost_buy_now_disabled yes` );
+	try {
+		const page = await newPage();
+		await page.goto( `${ BASE }/?p=${ ids.v }` );
+		t.check( 'no button on a disabled variable product', ( await page.$$( '.wcboost-buy-now-button' ) ).length === 0 );
+	} finally {
+		site( 'product-meta-delete', `${ ids.v } _wcboost_buy_now_disabled` );
+	}
+
+	// Buy Now links from Helper::get_buy_now_url(): a simple product with a quantity, and a variation.
+	if ( ids.vs && ids.vl && ids.capany ) {
+		{
+			const page = await newPage();
+			await addToCart( page, ids.a, 1 );
+			await page.goto( site( 'buy-now-url', `${ ids.b } 2` ) );
+			t.check( 'simple product link goes to the checkout', new RegExp( `page_id=${ ids.checkout }` ).test( page.url() ), page.url() );
+			await t.checkCart( 'simple product link bought the quantity', page, { Bravo: 2 } );
+			await page.goto( `${ BASE }/?post_type=product` );
+			await t.checkCart( 'saved cart restored after a link', page, { Alpha: 1 } );
+		}
+
+		{
+			const page = await newPage();
+			await addToCart( page, ids.a, 1 );
+			await page.goto( site( 'buy-now-url', `${ ids.vl } 2` ) );
+			t.check( 'variation link goes to the checkout', new RegExp( `page_id=${ ids.checkout }` ).test( page.url() ), page.url() );
+			const review = await reviewItems( page );
+			t.check( 'variation link bought that variation', 1 === review.length && /Shirt/.test( review[ 0 ] ) && /\bL\b/.test( review[ 0 ] ), review );
+			const items = await cart( page );
+			t.check( 'variation link bought the quantity', 1 === Object.keys( items ).length && 2 === Object.values( items )[ 0 ], items );
+			await page.goto( `${ BASE }/?post_type=product` );
+			await t.checkCart( 'saved cart restored after a variation link', page, { Alpha: 1 } );
+		}
+
+		// "Any Color": the link can't choose the color, so the customer does it on the product page.
+		{
+			const page = await newPage();
+			await addToCart( page, ids.a, 1 );
+			await page.goto( site( 'buy-now-url', `${ ids.capany }` ) );
+			t.check( '"Any" variation link stays on the product page', await page.isVisible( 'form.variations_form' ), page.url() );
+			t.check( '"Any" variation link shows the WooCommerce error', /Color is a required field/.test( await page.textContent( 'body' ) ) );
+			await t.checkCart( 'cart unchanged after an "Any" variation link', page, { Alpha: 1 } );
+			t.check( '"Any" variation link keeps the size of the variation', 'L' === await page.inputValue( 'select[name="attribute_size"]' ) );
+			await page.selectOption( 'select[name="attribute_color"]', 'Red' );
+			await page.waitForSelector( '.wcboost-buy-now-button:not(.disabled)' );
+			await Promise.all( [
+				page.waitForURL( new RegExp( `page_id=${ ids.checkout }` ) ),
+				page.click( 'button.wcboost-buy-now-button' ),
+			] );
+			const review = await reviewItems( page );
+			t.check( 'Buy Now works after choosing the "Any" attribute', 1 === review.length && /Cap/.test( review[ 0 ] ) && /Red/.test( review[ 0 ] ), review );
+		}
+	} else {
+		t.check( 'ids.json has variation IDs (run "npm run setup" again)', false );
+	}
+
+	// "Buy Now orders" filter on the Orders screen, with HPOS and with the legacy posts storage.
+	for ( const storage of [ 'hpos', 'legacy' ] ) {
+		site( 'order-storage', storage );
+		try {
+			const page = await newPage();
+			await buyNow( page, ids.b, ids );
+			await placeOrder( page );
+			await page.waitForURL( /order-received/ );
+			const buyNowOrder = receivedOrderId( page );
+
+			await addToCart( page, ids.a, 1 );
+			await page.goto( `${ BASE }/?page_id=${ ids.checkout }` );
+			await placeOrder( page );
+			await page.waitForURL( /order-received/ );
+			const normalOrder = receivedOrderId( page );
+
+			const admin = await newPage();
+			await login( admin, 'admin' );
+			const listUrl = 'hpos' === storage ? `${ BASE }/wp-admin/admin.php?page=wc-orders` : `${ BASE }/wp-admin/edit.php?post_type=shop_order`;
+			const listed = async () => admin.$$eval( 'a.order-view', ( links ) => links.map( ( a ) => ( /(?:post|id)=(\d+)/.exec( a.getAttribute( 'href' ) ) || [] )[ 1 ] ) );
+			await admin.goto( listUrl );
+			t.check( `[${ storage }] Orders screen has the Buy Now filter`, await admin.isVisible( 'select#filter-by-wcboost-buy-now' ) );
+			const all = await listed();
+			t.check( `[${ storage }] unfiltered list has both orders`, all.includes( buyNowOrder ) && all.includes( normalOrder ), { all, buyNowOrder, normalOrder } );
+			await admin.selectOption( 'select#filter-by-wcboost-buy-now', 'yes' );
+			await Promise.all( [ admin.waitForURL( /wcboost_buy_now=yes/ ), admin.click( '#post-query-submit, #order-query-submit, input[name="filter_action"]' ) ] );
+			const filtered = await listed();
+			t.check( `[${ storage }] filter shows only Buy Now orders`, filtered.includes( buyNowOrder ) && ! filtered.includes( normalOrder ), { filtered, buyNowOrder, normalOrder } );
+			t.check( `[${ storage }] filter keeps its selection`, ( await admin.inputValue( 'select#filter-by-wcboost-buy-now' ) ) === 'yes' );
+		} finally {
+			site( 'order-storage', 'hpos' );
+		}
+	}
 
 	return t.failures;
 };
