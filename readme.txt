@@ -32,6 +32,7 @@ WCBoost - Buy Now works differently:
 * Turn Buy Now off for a single product with the "Disable Buy Now" checkbox on its edit screen. The button, the block and Buy Now links all respect it, and variations follow their parent product.
 * Each product's Buy Now link, with a Copy button, on the product edit screen (simple products and each variation).
 * `[wcboost_buy_now]` shortcode for page builders and the classic editor.
+* Works inside both Add to Cart blocks of block themes, including the newer Add to Cart + Options block.
 * Supports both the classic checkout and the Checkout block.
 * A "Your saved items are back in your cart" notice, with a View cart button, once the saved cart is put back (can be turned off).
 * Logged-in customers: their account cart is protected too, even if they log in during checkout.

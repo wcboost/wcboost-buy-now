@@ -12,8 +12,9 @@
 	pointer-events: none;
 }
 
-/* Block themes (Add to Cart with Options block): full-width row under the add-to-cart button. */
-.wp-block-add-to-cart-form form.cart .wcboost-buy-now-button {
+/* Block themes (Add to Cart with Options blocks): full-width row under the add-to-cart button. */
+.wp-block-add-to-cart-form form.cart .wcboost-buy-now-button,
+form.wc-block-add-to-cart-with-options .wcboost-buy-now-button {
 	flex-basis: 100%;
 	margin-left: 0;
 	margin-top: 0.5em;
@@ -30,7 +31,8 @@
 }
 
 /* "Replace" mode: hide the Add to cart button in forms that have the Buy Now button. */
-.wcboost-buy-now--replace form.cart:has(.wcboost-buy-now-button) .single_add_to_cart_button {
+.wcboost-buy-now--replace form.cart:has(.wcboost-buy-now-button) .single_add_to_cart_button,
+.wcboost-buy-now--replace form.wc-block-add-to-cart-with-options:has(.wcboost-buy-now-button) .single_add_to_cart_button {
 	display: none !important;
 }
 

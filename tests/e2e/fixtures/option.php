@@ -8,6 +8,8 @@
  *   product-meta "<id> <key> [v]"  Print a product meta value, after setting it when a value is given.
  *   product-meta-delete "<id> <key>"  Delete a product meta value.
  *   block-template on|off          Add the Buy Now Button block to the single product template (or remove the override).
+ *   block-template new-form        Single product template with the newer Add to Cart + Options block instead of the classic form.
+ *   block-template new-form-block  Same, with the Buy Now Button block under it.
  *   block-page <content>           Create a page with the given block content, prints its ID.
  *   buy-now-url "<id> [qty]"       Print Helper::get_buy_now_url() for a product or variation.
  *   order-meta <order id>          Print the _wcboost_buy_now meta of an order (empty if not set).
@@ -67,13 +69,11 @@ if ( 'block-template' === $command ) {
 		wp_delete_post( $template->ID, true );
 	}
 
-	if ( 'on' === $value ) {
+	if ( 'off' !== $value ) {
+		$form    = in_array( $value, array( 'new-form', 'new-form-block' ), true ) ? '<!-- wp:woocommerce/add-to-cart-with-options /-->' : '<!-- wp:woocommerce/add-to-cart-form /-->';
+		$block   = in_array( $value, array( 'on', 'new-form-block' ), true ) ? "\n" . '<!-- wp:wcboost/buy-now-button {"isFullWidth":true} /-->' : '';
 		$content = file_get_contents( WP_PLUGIN_DIR . '/woocommerce/templates/templates/blockified/single-product.html' );
-		$content = str_replace(
-			'<!-- wp:woocommerce/add-to-cart-form /-->',
-			'<!-- wp:woocommerce/add-to-cart-form /-->' . "\n" . '<!-- wp:wcboost/buy-now-button {"isFullWidth":true} /-->',
-			$content
-		);
+		$content = str_replace( '<!-- wp:woocommerce/add-to-cart-form /-->', $form . $block, $content );
 		$post_id = wp_insert_post(
 			array(
 				'post_type'    => 'wp_template',
