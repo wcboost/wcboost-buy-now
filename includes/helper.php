@@ -25,6 +25,11 @@ class Helper {
 	const ABANDON_MERGE = 'merge';
 
 	/**
+	 * Product meta that turns Buy Now off for one product (`yes` when turned off).
+	 */
+	const DISABLED_META = '_wcboost_buy_now_disabled';
+
+	/**
 	 * Default option values.
 	 *
 	 * @return array
@@ -72,6 +77,55 @@ class Helper {
 	}
 
 	/**
+	 * Get the direct Buy Now URL of a product.
+	 *
+	 * Simple products: `?wcboost-buy-now=ID&quantity=N`.
+	 * Variations: `?wcboost-buy-now=PARENT&variation_id=X&attribute_…=…&quantity=N`.
+	 * WooCommerce's add-to-cart handler reads these arguments, so the Handler needs nothing more.
+	 *
+	 * @param \WC_Product $product Product or variation object.
+	 * @param int         $qty     Quantity.
+	 * @return string Unescaped URL, or an empty string for an invalid product.
+	 */
+	public static function get_buy_now_url( $product, $qty = 1 ) {
+		if ( ! $product instanceof \WC_Product ) {
+			return '';
+		}
+
+		$args = array();
+
+		if ( $product->is_type( 'variation' ) ) {
+			$parent_id = $product->get_parent_id();
+			$parent    = wc_get_product( $parent_id );
+			$base_url  = $parent ? $parent->get_permalink() : $product->get_permalink();
+
+			$args[ Handler::REQUEST_KEY ] = $parent_id;
+			$args['variation_id']         = $product->get_id();
+
+			foreach ( $product->get_variation_attributes() as $name => $value ) {
+				// An empty value means "Any …": the customer has to choose it on the product page.
+				if ( '' !== $value ) {
+					$args[ $name ] = $value;
+				}
+			}
+		} else {
+			$base_url = $product->get_permalink();
+
+			$args[ Handler::REQUEST_KEY ] = $product->get_id();
+		}
+
+		$qty = absint( $qty );
+
+		if ( $qty > 1 ) {
+			$args['quantity'] = $qty;
+		}
+
+		$url = add_query_arg( array_map( 'rawurlencode', $args ), $base_url );
+
+		return apply_filters( 'wcboost_buy_now_url', $url, $product, $qty );
+	}
+
+	/**
 	 * Whether Buy Now is available for a product.
 	 *
 	 * @param \WC_Product $product Product object.
@@ -83,8 +137,31 @@ class Helper {
 		}
 
 		$unsupported = apply_filters( 'wcboost_buy_now_unsupported_product_types', array( 'external' ) );
-		$supported   = ! $product->is_type( $unsupported );
+		$supported   = ! $product->is_type( $unsupported ) && ! self::is_product_disabled( $product );
 
 		return (bool) apply_filters( 'wcboost_buy_now_is_product_supported', $supported, $product );
+	}
+
+	/**
+	 * Whether Buy Now is turned off for a product on its edit screen.
+	 * Variations follow their parent product.
+	 *
+	 * @param \WC_Product $product Product object.
+	 * @return bool
+	 */
+	public static function is_product_disabled( $product ) {
+		if ( ! $product instanceof \WC_Product ) {
+			return false;
+		}
+
+		$parent = $product;
+
+		if ( $product->is_type( 'variation' ) && $product->get_parent_id() ) {
+			$parent = wc_get_product( $product->get_parent_id() );
+		}
+
+		$disabled = $parent instanceof \WC_Product && 'yes' === $parent->get_meta( self::DISABLED_META );
+
+		return (bool) apply_filters( 'wcboost_buy_now_is_product_disabled', $disabled, $product );
 	}
 }

@@ -22,6 +22,9 @@ foreach ( $wcboost_buy_now_options as $wcboost_buy_now_option ) {
 	delete_option( $wcboost_buy_now_option );
 }
 
+// Per-product "Disable Buy Now" option.
+delete_post_meta_by_key( '_wcboost_buy_now_disabled' );
+
 // Saved cart backups of logged-in customers.
 global $wpdb;
 $wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE '\_wcboost\_buy\_now\_state\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery

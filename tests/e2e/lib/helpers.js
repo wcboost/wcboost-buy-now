@@ -21,6 +21,14 @@ function site( command, value = '' ) {
 }
 
 /**
+ * ID of the order shown on the order received page.
+ */
+function receivedOrderId( page ) {
+	const match = page.url().match( /order-received(?:\/|=)(\d+)/ );
+	return match ? match[ 1 ] : '';
+}
+
+/**
  * Cart contents as { "Product name": quantity } read from the Store API.
  * Reading the cart this way must not end a Buy Now checkout (REST requests are ignored).
  */
@@ -93,4 +101,4 @@ function createReporter( suite ) {
 	};
 }
 
-module.exports = { BASE, PORT, ENV_DIR, WP_DIR, loadIds, site, cart, sameCart, addToCart, buyNow, login, restoreNotice, createReporter };
+module.exports = { BASE, PORT, ENV_DIR, WP_DIR, loadIds, site, receivedOrderId, cart, sameCart, addToCart, buyNow, login, restoreNotice, createReporter };

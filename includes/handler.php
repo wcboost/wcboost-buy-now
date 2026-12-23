@@ -34,6 +34,11 @@ class Handler {
 	const TOKEN_FIELD = 'wcboost_buy_now_token';
 
 	/**
+	 * Order meta key marking orders placed through Buy Now.
+	 */
+	const ORDER_META = '_wcboost_buy_now';
+
+	/**
 	 * Saved cart storage.
 	 *
 	 * @var Saved_Cart
@@ -353,7 +358,8 @@ class Handler {
 	}
 
 	/**
-	 * Record the order placed during Buy Now.
+	 * Record the order placed during Buy Now, and mark it with the `_wcboost_buy_now` order meta.
+	 * Runs for the classic checkout (order ID) and the Checkout block (order object).
 	 *
 	 * @param int|\WC_Order $order Order ID or object.
 	 */
@@ -362,9 +368,17 @@ class Handler {
 			return;
 		}
 
-		$order_id = $order instanceof \WC_Order ? $order->get_id() : absint( $order );
+		$order = $order instanceof \WC_Order ? $order : wc_get_order( absint( $order ) );
 
-		$this->saved_cart->update( 'order_id', $order_id );
+		if ( ! $order ) {
+			return;
+		}
+
+		$this->saved_cart->update( 'order_id', $order->get_id() );
+
+		// Through the order object so it works with HPOS and the posts table alike.
+		$order->update_meta_data( self::ORDER_META, 'yes' );
+		$order->save();
 	}
 
 	/**
