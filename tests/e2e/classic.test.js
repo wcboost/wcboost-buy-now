@@ -224,6 +224,14 @@ module.exports = async function ( browser ) {
 			t.check( 'Disable Buy Now stays checked after saving', await page.isChecked( '#_wcboost_buy_now_disabled' ) );
 			await page.goto( `${ BASE }/wp-admin/post.php?post=${ ids.e }&action=edit` );
 			t.check( 'no Disable Buy Now checkbox for external products', ! ( await page.isVisible( '#_wcboost_buy_now_disabled' ) ) );
+			await page.goto( `${ BASE }/wp-admin/post.php?post=${ ids.g }&action=edit` );
+			t.check( 'Disable Buy Now checkbox for grouped products', await page.isVisible( '#_wcboost_buy_now_disabled' ) );
+			t.check( 'no price field for grouped products', ! ( await page.isVisible( '#_regular_price' ) ) );
+			await page.check( '#_wcboost_buy_now_disabled' );
+			await Promise.all( [ page.waitForURL( /message=/ ), page.click( '#publish' ) ] );
+			await page.goto( `${ BASE }/?p=${ ids.g }` );
+			t.check( 'no button on a disabled grouped product', ( await page.$$( '.wcboost-buy-now-button' ) ).length === 0 );
+			site( 'product-meta-delete', `${ ids.g } _wcboost_buy_now_disabled` );
 		}
 
 		{

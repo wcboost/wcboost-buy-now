@@ -76,7 +76,7 @@ Details that are easy to break:
 
 `Admin\Product` (`includes/admin/product.php`) shows the read-only Buy Now link (`Helper::get_buy_now_url()`) with a Copy button: in the General tab for simple products (`show_if_simple`) and in each variation's panel (`woocommerce_variation_options_pricing`). It is skipped for unsupported and new products. A variation with an "Any …" attribute gets a hint with the names of the attributes the customer chooses on the product page; its link leaves them out, so WooCommerce shows its own "required field" error there. The copy script and styles are inline, with no build step.
 
-The General tab also has the "Disable Buy Now" checkbox (`hide_if_external`), saved on `woocommerce_admin_process_product_object` as product meta `_wcboost_buy_now_disabled` = `yes` (`Helper::DISABLED_META`; deleted when unchecked, and on uninstall). `Helper::is_product_disabled()` reads it (variations read their parent) and `Helper::is_product_supported()` calls it, so every button, the block, links and `Handler::start()` follow it.
+The General tab also has the "Disable Buy Now" checkbox (`hide_if_external`), with the tab made visible for grouped products through `woocommerce_product_data_tabs`, saved on `woocommerce_admin_process_product_object` as product meta `_wcboost_buy_now_disabled` = `yes` (`Helper::DISABLED_META`; deleted when unchecked, and on uninstall). `Helper::is_product_disabled()` reads it (variations read their parent) and `Helper::is_product_supported()` calls it, so every button, the block, links and `Handler::start()` follow it.
 
 ### Settings
 

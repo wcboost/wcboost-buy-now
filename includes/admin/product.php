@@ -28,11 +28,27 @@ class Product {
 	 * Constructor.
 	 */
 	public function __construct() {
+		add_filter( 'woocommerce_product_data_tabs', array( $this, 'show_general_tab_for_grouped' ) );
 		add_action( 'woocommerce_product_options_general_product_data', array( $this, 'disable_field' ), 5 );
 		add_action( 'woocommerce_admin_process_product_object', array( $this, 'save' ) );
 		add_action( 'woocommerce_product_options_general_product_data', array( $this, 'product_link_field' ) );
 		add_action( 'woocommerce_variation_options_pricing', array( $this, 'variation_link_field' ), 10, 3 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
+	}
+
+	/**
+	 * WooCommerce hides the General tab for grouped products, because they have no price of their own.
+	 * Show it, so "Disable Buy Now" can be reached for them too. The other fields of the tab stay hidden.
+	 *
+	 * @param array $tabs Product data tabs.
+	 * @return array
+	 */
+	public function show_general_tab_for_grouped( $tabs ) {
+		if ( isset( $tabs['general']['class'] ) ) {
+			$tabs['general']['class'] = array_values( array_diff( (array) $tabs['general']['class'], array( 'hide_if_grouped' ) ) );
+		}
+
+		return $tabs;
 	}
 
 	/**
