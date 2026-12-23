@@ -55,7 +55,7 @@ The plugin does not add products to the cart itself. It wraps WooCommerce's own 
 2. **After add.** `after_add_to_cart()` runs on `wp_loaded` at 21. If WooCommerce added the item but did not redirect, it redirects. If nothing was added, it restores the saved cart and leaves WooCommerce's error notice in place.
 3. **Resolve.** `maybe_resolve()` runs on `template_redirect` at 99. The thank-you page of the Buy Now order, or a recorded order that is no longer pending, resolves as `completed`. Any other real page view outside the checkout resolves as `abandoned`. `is_abandon_request()` decides what a real page view is: AJAX, REST, HEAD/OPTIONS, prefetch headers, 404s, and the terms and privacy pages do not count. Adding another product (classic or Store API) during Buy Now also abandons first.
 
-`Saved_Cart` owns the state: an array in the WC session under `wcboost_buy_now` with `token`, `cart`, `coupons`, `items` (cart item keys added by Buy Now), `order_id` and `started`. Logged-in customers also get a copy in user meta `_wcboost_buy_now_state_<blog id>`, recovered by `maybe_recover()` when the session lost it. `restore( $keep_current )` clears the state first, writes the items straight into the session, and has WooCommerce rebuild the cart from the session so every item is validated again. `$keep_current` is the "merge" abandon setting.
+`Saved_Cart` owns the state: an array in the WC session under `wcboost_buy_now` with `token`, `cart`, `coupons`, `items` (cart item keys added by Buy Now), `order_id` and `started`. Logged-in customers also get a copy in user meta `_wcboost_buy_now_state_<blog id>`, recovered by `maybe_recover()` when the session lost it. `restore( $keep_current )` clears the state first, writes the items straight into the session, and has WooCommerce rebuild the cart from the session so every item is validated again. `$keep_current` is the "merge" abandon setting. It returns the number of saved items (by quantity) that are back in the cart, and `Handler::resolve()` uses it for the "Your N saved items are back" notice (`restore_notice` option, `wcboost_buy_now_restore_notice` filter). The notice is skipped when a new Buy Now abandons the previous one, because the cart is saved again right away.
 
 Details that are easy to break:
 
@@ -68,10 +68,21 @@ Details that are easy to break:
 
 - `Frontend` outputs the automatic button inside the add-to-cart form, the optional shop loop link (simple products only), and the checkout notice for both the classic checkout and the Checkout block.
 - `Blocks` registers `wcboost/buy-now-button` as a dynamic block (`save` returns null, PHP renders it). On the page of its own product it renders a `<button>` outside the form, and the script finds that product's form and submits it. Anywhere else it renders a link: a direct Buy Now URL for simple products, the product page for the rest.
+- `Button::render()` (`includes/button.php`) builds the markup of the block and of the `[wcboost_buy_now]` shortcode (`includes/shortcode.php`), so the two stay identical. Callers filter the classes and pass the attribute builder (`get_block_wrapper_attributes` for the block).
 - When the current block template contains the block, `Frontend::single_button()` skips the automatic button (`Blocks::current_template_has_block()`).
 - The newer **Add to Cart + Options** block (`woocommerce/add-to-cart-with-options`) renders `form.wc-block-add-to-cart-with-options`, which loses its `cart` class once the Interactivity API hydrates it and fires no variation events. `buy-now.js` matches that class in `findProductForm()`, and `toggleBlockFormButtons()` disables the buttons until every `attribute_*` field has a value. The e2e fixture `block-template new-form` / `new-form-block` uses that block.
 - `assets/js/buy-now.js` (jQuery) submits the form with `HTMLFormElement.prototype.submit` on purpose, to bypass the AJAX add-to-cart handlers themes attach to the form. It also mirrors WooCommerce's variation events to disable the buttons until a variation is chosen.
 - The block's `style` and `viewScript` in `block.json` are the `wcboost-buy-now` handles registered by `Frontend::register_assets()` on `init` at priority 5, before the block is registered.
+
+### Product edit screen
+
+`Admin\Product` (`includes/admin/product.php`) shows the read-only Buy Now link (`Helper::get_buy_now_url()`) with a Copy button: in the General tab for simple products (`show_if_simple`) and in each variation's panel (`woocommerce_variation_options_pricing`). It is skipped for unsupported and new products. A variation with an "Any …" attribute gets a hint with the names of the attributes the customer chooses on the product page; its link leaves them out, so WooCommerce shows its own "required field" error there. The copy script and styles are inline, with no build step.
+
+The General tab also has the "Disable Buy Now" checkbox (`hide_if_external`), with the tab made visible for grouped products through `woocommerce_product_data_tabs`, saved on `woocommerce_admin_process_product_object` as product meta `_wcboost_buy_now_disabled` = `yes` (`Helper::DISABLED_META`; deleted when unchecked, and on uninstall). `Helper::is_product_disabled()` reads it (variations read their parent) and `Helper::is_product_supported()` calls it, so every button, the block, links and `Handler::start()` follow it.
+
+### Orders screen
+
+`Handler::record_order()` marks the Buy Now order with order meta `_wcboost_buy_now` = `yes` (`Handler::ORDER_META`). `Admin\Orders` (`includes/admin/orders.php`) adds a "Buy Now orders" dropdown to the Orders screen and limits the list with a meta query, for HPOS (`woocommerce_order_list_table_*`) and for the legacy posts screen (`restrict_manage_posts` + `request`).
 
 ### Settings
 

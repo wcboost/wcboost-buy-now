@@ -5,6 +5,17 @@ const { BASE, loadIds, site, addToCart, login, createReporter } = require( './li
 
 const checkoutUrl = ( ids ) => new RegExp( `page_id=${ ids.checkout }` );
 
+// The block theme note in WooCommerce > Settings > Products > Buy Now.
+async function settingsNote( browser ) {
+	const page = await ( await browser.newContext() ).newPage();
+	await login( page, 'admin' );
+	await page.goto( `${ BASE }/wp-admin/admin.php?page=wc-settings&tab=products&section=wcboost_buy_now` );
+	const note = await page.$( '.wcboost-buy-now-site-editor-note' );
+	const result = note ? { text: await note.textContent(), href: await note.$eval( 'a', ( a ) => a.href ) } : null;
+	await page.context().close();
+	return result;
+}
+
 module.exports = async function ( browser ) {
 	const t = createReporter( 'block' );
 	const ids = loadIds();
@@ -44,8 +55,22 @@ module.exports = async function ( browser ) {
 			const review = await page.$$eval( '#order_review .cart_item .product-name', ( els ) => els.map( ( e ) => e.textContent.replace( /\s+/g, ' ' ).trim() ) );
 			t.check( 'block button bought the selected variation', review.length === 1 && /Shirt/.test( review[ 0 ] ) && /S/.test( review[ 0 ] ), review );
 		}
+
+		// Settings note when the template contains the block.
+		{
+			const note = await settingsNote( browser );
+			t.check( 'settings note links to the Site Editor', !! note && /site-editor\.php/.test( note.href ) && /single-product/.test( decodeURIComponent( note.href ) ), note );
+			t.check( 'settings note says the automatic button is skipped', !! note && /already contains the block/.test( note.text ), note );
+		}
 	} finally {
 		site( 'block-template', 'off' );
+	}
+
+	// Settings note without the block in the template.
+	{
+		const note = await settingsNote( browser );
+		t.check( 'settings note shown for a block theme', !! note && /Site Editor/.test( note.text ), note );
+		t.check( 'settings note does not claim the template has the block', !! note && ! /already contains the block/.test( note.text ), note );
 	}
 
 	// The newer Add to Cart + Options block: the automatic button works inside it.
@@ -121,6 +146,29 @@ module.exports = async function ( browser ) {
 		t.check( 'variable product links to the product page', links[ 1 ] && ! /wcboost-buy-now=/.test( links[ 1 ].href ), links[ 1 ] );
 		await Promise.all( [ page.waitForURL( checkoutUrl( ids ) ), page.click( 'a.wcboost-buy-now-button--block >> nth=0' ) ] );
 		await t.checkCart( 'page block bought the product', page, { Bravo: 1 } );
+		await page.goto( `${ BASE }/?post_type=product` );
+		await t.checkCart( 'saved cart restored', page, { Alpha: 1 } );
+	}
+
+	// [wcboost_buy_now] shortcode on a regular page: same renderer as the block.
+	{
+		const content = [
+			`[wcboost_buy_now id="${ ids.b }" text="Shortcode Bravo" quantity="2" class="my-class"]`,
+			`[wcboost_buy_now id="${ ids.v }"]`,
+			`[wcboost_buy_now id="${ ids.e }"]`,
+			'[wcboost_buy_now]',
+		].join( '\n\n' );
+		const pageId = site( 'block-page', content );
+		const page = await newPage();
+		await addToCart( page, ids.a, 1 );
+		await page.goto( `${ BASE }/?page_id=${ pageId }` );
+		const links = await page.$$eval( '.wcboost-buy-now-shortcode a.wcboost-buy-now-button--shortcode', ( els ) => els.map( ( e ) => ( { text: e.textContent, href: e.getAttribute( 'href' ), custom: e.classList.contains( 'my-class' ) } ) ) );
+		t.check( 'shortcode renders links for the simple and variable products only', links.length === 2, links );
+		t.check( 'shortcode text, class and quantity', links[ 0 ] && links[ 0 ].text === 'Shortcode Bravo' && links[ 0 ].custom && /quantity=2/.test( links[ 0 ].href ), links[ 0 ] );
+		t.check( 'shortcode variable product links to the product page', links[ 1 ] && ! /wcboost-buy-now=/.test( links[ 1 ].href ), links[ 1 ] );
+		t.check( 'shortcode enqueues the stylesheet', await page.$( 'link#wcboost-buy-now-css' ) !== null );
+		await Promise.all( [ page.waitForURL( checkoutUrl( ids ) ), page.click( '.wcboost-buy-now-shortcode a >> nth=0' ) ] );
+		await t.checkCart( 'shortcode bought the product with its quantity', page, { Bravo: 2 } );
 		await page.goto( `${ BASE }/?post_type=product` );
 		await t.checkCart( 'saved cart restored', page, { Alpha: 1 } );
 	}

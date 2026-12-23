@@ -33,7 +33,7 @@
 	}
 
 	/**
-	 * Buy Now buttons that belong to a form: inside it, or blocks for the same product.
+	 * Buy Now buttons that belong to a form: inside it, or blocks and shortcodes for the same product.
 	 *
 	 * @param {jQuery} $form Add-to-cart form.
 	 * @return {jQuery}
@@ -43,7 +43,7 @@
 		var $buttons = $form.find( '.wcboost-buy-now-button' );
 
 		if ( productId ) {
-			$buttons = $buttons.add( 'button.wcboost-buy-now-button--block[data-product-id="' + productId + '"]' );
+			$buttons = $buttons.add( 'button.wcboost-buy-now-button[data-product-id="' + productId + '"]' );
 		}
 
 		return $buttons;
@@ -146,7 +146,7 @@
 			return;
 		}
 
-		// A block without a form on the page: buy directly or open the product page.
+		// A block or shortcode without a form on the page: buy directly or open the product page.
 		if ( ! form ) {
 			if ( $button.data( 'fallback-url' ) ) {
 				$button.addClass( 'loading' );

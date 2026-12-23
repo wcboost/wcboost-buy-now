@@ -73,19 +73,9 @@ class Blocks {
 	public function render_button( $attributes, $content, $block ) {
 		$product = $this->get_block_product( $attributes, $block );
 
-		if ( ! Helper::is_product_supported( $product ) || ! $product->is_in_stock() ) {
+		if ( ! Button::can_render( $product ) ) {
 			return '';
 		}
-
-		$is_simple   = $product->is_type( 'simple' );
-		$direct_url  = add_query_arg( Handler::REQUEST_KEY, $product->get_id(), $product->get_permalink() );
-		$on_its_page = is_product() && get_queried_object_id() === $product->get_id();
-
-		if ( $is_simple && ! $product->is_purchasable() ) {
-			return '';
-		}
-
-		$text = ! empty( $attributes['text'] ) ? $attributes['text'] : Helper::get_button_text( $product );
 
 		$classes = array( 'wcboost-buy-now-button', 'wcboost-buy-now-button--block', 'wp-element-button' );
 
@@ -95,35 +85,16 @@ class Blocks {
 
 		$classes = apply_filters( 'wcboost_buy_now_button_classes', $classes, $product, 'block' );
 
-		if ( $on_its_page ) {
-			// The script finds the product's add-to-cart form and submits it, or follows the fallback URL.
-			$wrapper = get_block_wrapper_attributes(
-				array(
-					'class'             => implode( ' ', $classes ),
-					'data-product-id'   => $product->get_id(),
-					'data-fallback-url' => $is_simple ? $direct_url : $product->get_permalink(),
-				)
-			);
+		$html = Button::render(
+			$product,
+			array(
+				'text'       => ! empty( $attributes['text'] ) ? $attributes['text'] : '',
+				'classes'    => $classes,
+				'attributes' => 'get_block_wrapper_attributes',
+			)
+		);
 
-			$html = sprintf(
-				'<button type="button" name="%s" value="%d" %s>%s</button>',
-				esc_attr( Handler::REQUEST_KEY ),
-				esc_attr( $product->get_id() ),
-				$wrapper,
-				wp_kses_post( $text )
-			);
-		} else {
-			$wrapper = get_block_wrapper_attributes( array( 'class' => implode( ' ', $classes ) ) );
-
-			$html = sprintf(
-				'<a href="%s" rel="nofollow" %s>%s</a>',
-				esc_url( $is_simple ? $direct_url : $product->get_permalink() ),
-				$wrapper,
-				wp_kses_post( $text )
-			);
-		}
-
-		return apply_filters( 'wcboost_buy_now_block_button_html', $html, $product, $attributes, $on_its_page );
+		return apply_filters( 'wcboost_buy_now_block_button_html', $html, $product, $attributes, Button::is_on_product_page( $product ) );
 	}
 
 	/**

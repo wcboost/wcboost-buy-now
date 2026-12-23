@@ -15,11 +15,15 @@ $wcboost_buy_now_options = array(
 	'wcboost_buy_now_loop_enable',
 	'wcboost_buy_now_abandon_action',
 	'wcboost_buy_now_checkout_notice',
+	'wcboost_buy_now_restore_notice',
 );
 
 foreach ( $wcboost_buy_now_options as $wcboost_buy_now_option ) {
 	delete_option( $wcboost_buy_now_option );
 }
+
+// Per-product "Disable Buy Now" option.
+delete_post_meta_by_key( '_wcboost_buy_now_disabled' );
 
 // Saved cart backups of logged-in customers.
 global $wpdb;

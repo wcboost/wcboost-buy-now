@@ -7,6 +7,7 @@
 
 namespace WCBoost\BuyNow\Admin;
 
+use WCBoost\BuyNow\Blocks;
 use WCBoost\BuyNow\Helper;
 
 defined( 'ABSPATH' ) || exit;
@@ -60,7 +61,7 @@ class Settings {
 				'id'    => 'wcboost_buy_now_button_options',
 				'type'  => 'title',
 				'title' => __( 'Buy Now button', 'wcboost-buy-now' ),
-				'desc'  => __( 'The Buy Now button takes customers straight to the checkout with only the selected product. Their existing cart is saved and put back afterwards.', 'wcboost-buy-now' ),
+				'desc'  => __( 'The Buy Now button takes customers straight to the checkout with only the selected product. Their existing cart is saved and put back afterwards.', 'wcboost-buy-now' ) . $this->get_site_editor_note(),
 			),
 			array(
 				'id'      => 'wcboost_buy_now_single_enable',
@@ -135,11 +136,82 @@ class Settings {
 				'default' => $defaults['wcboost_buy_now_checkout_notice'],
 			),
 			array(
+				'id'      => 'wcboost_buy_now_restore_notice',
+				'type'    => 'checkbox',
+				'title'   => __( 'Cart restored notice', 'wcboost-buy-now' ),
+				'desc'    => __( 'Tell customers when their saved items are back in the cart', 'wcboost-buy-now' ),
+				'default' => $defaults['wcboost_buy_now_restore_notice'],
+			),
+			array(
 				'id'   => 'wcboost_buy_now_cart_options',
 				'type' => 'sectionend',
 			),
 		);
 
 		return apply_filters( 'wcboost_buy_now_settings', $settings );
+	}
+
+	/**
+	 * Note about the Buy Now Button block for block themes: it can be placed with the Site Editor,
+	 * and the automatic button is skipped when the single product template already contains it.
+	 *
+	 * @return string HTML, starting with a line break. Empty for classic themes.
+	 */
+	protected function get_site_editor_note() {
+		if ( ! function_exists( 'wp_is_block_theme' ) || ! wp_is_block_theme() ) {
+			return '';
+		}
+
+		$template = $this->get_single_product_template();
+		$url      = admin_url( 'site-editor.php' );
+
+		if ( $template ) {
+			$url = add_query_arg(
+				array(
+					'postType' => 'wp_template',
+					'postId'   => rawurlencode( $template->id ),
+					'canvas'   => 'edit',
+				),
+				$url
+			);
+		}
+
+		$note = sprintf(
+			/* translators: %s: Site Editor URL. */
+			__( 'Your theme is a block theme: you can also place the Buy Now Button block in the single product template with the <a href="%s">Site Editor</a>.', 'wcboost-buy-now' ),
+			esc_url( $url )
+		);
+
+		if ( $template && has_block( Blocks::BUTTON, $template->content ) ) {
+			$note .= ' ' . __( 'The single product template already contains the block, so the automatic button is not added on product pages.', 'wcboost-buy-now' );
+		}
+
+		return '<br><span class="wcboost-buy-now-site-editor-note">' . $note . '</span>';
+	}
+
+	/**
+	 * The single product block template in use: the theme's (or its customized copy), or WooCommerce's.
+	 *
+	 * @return \WP_Block_Template|null
+	 */
+	protected function get_single_product_template() {
+		if ( ! function_exists( 'get_block_template' ) ) {
+			return null;
+		}
+
+		$ids = array(
+			get_stylesheet() . '//single-product',
+			'woocommerce/woocommerce//single-product',
+		);
+
+		foreach ( $ids as $id ) {
+			$template = get_block_template( $id );
+
+			if ( $template && is_string( $template->content ) ) {
+				return $template;
+			}
+		}
+
+		return null;
 	}
 }
