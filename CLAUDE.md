@@ -72,6 +72,10 @@ Details that are easy to break:
 - `assets/js/buy-now.js` (jQuery) submits the form with `HTMLFormElement.prototype.submit` on purpose, to bypass the AJAX add-to-cart handlers themes attach to the form. It also mirrors WooCommerce's variation events to disable the buttons until a variation is chosen.
 - The block's `style` and `viewScript` in `block.json` are the `wcboost-buy-now` handles registered by `Frontend::register_assets()` on `init` at priority 5, before the block is registered.
 
+### Product edit screen
+
+`Admin\Product` (`includes/admin/product.php`) shows the read-only Buy Now link (`Helper::get_buy_now_url()`) with a Copy button: in the General tab for simple products (`show_if_simple`) and in each variation's panel (`woocommerce_variation_options_pricing`). It is skipped for unsupported and new products. A variation with an "Any …" attribute gets a hint with the names of the attributes the customer chooses on the product page; its link leaves them out, so WooCommerce shows its own "required field" error there. The copy script and styles are inline, with no build step.
+
 ### Settings
 
 `Admin\Settings` adds a section under WooCommerce > Settings > Products > Buy Now. Option names are `wcboost_buy_now_*`, defaults live in `Helper::defaults()`, and code reads them with `Helper::get_option( 'name_without_prefix' )`. A new option must also be added to the list in `uninstall.php`.
