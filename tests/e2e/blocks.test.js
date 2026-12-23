@@ -1,7 +1,7 @@
 /**
  * Buy Now with the Cart and Checkout blocks (Store API).
  */
-const { BASE, loadIds, site, cart, addToCart, buyNow, createReporter } = require( './lib/helpers' );
+const { BASE, loadIds, site, receivedOrderId, cart, addToCart, buyNow, createReporter } = require( './lib/helpers' );
 
 async function placeOrder( page ) {
 	await page.fill( '#email', 'jo@example.com' );
@@ -41,6 +41,7 @@ module.exports = async function ( browser ) {
 		t.check( 'checkout block only contains the Buy Now product', names.length === 1 && names[ 0 ] === 'Bravo', names );
 		t.check( 'checkout block notice shown', await page.isVisible( '.wcboost-buy-now-notice' ) );
 		await placeOrder( page );
+		t.check( 'Buy Now order marked with order meta (Store API)', site( 'order-meta', receivedOrderId( page ) ) === 'yes', page.url() );
 		await t.checkCart( 'saved cart restored after a block checkout order', page, { Alpha: 2 } );
 	}
 
