@@ -10,6 +10,7 @@
  *   block-template on|off          Add the Buy Now Button block to the single product template (or remove the override).
  *   block-page <content>           Create a page with the given block content, prints its ID.
  *   buy-now-url "<id> [qty]"       Print Helper::get_buy_now_url() for a product or variation.
+ *   order-meta <order id>          Print the _wcboost_buy_now meta of an order (empty if not set).
  *   <option_name> <value>          Update an option.
  */
 require __DIR__ . '/bootstrap.php';
@@ -94,6 +95,12 @@ if ( 'buy-now-url' === $command ) {
 
 if ( 'block-page' === $command ) {
 	echo wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Block page', 'post_content' => $value ) );
+	exit( 0 );
+}
+
+if ( 'order-meta' === $command ) {
+	$order = wc_get_order( absint( $value ) );
+	echo $order ? $order->get_meta( '_wcboost_buy_now' ) : '';
 	exit( 0 );
 }
 
