@@ -74,7 +74,7 @@ Details that are easy to break:
 
 ### Product edit screen
 
-`Admin\Product` (`includes/admin/product.php`) shows the read-only Buy Now link (`Helper::get_buy_now_url()`) with a Copy button: in the General tab for simple products (`show_if_simple`) and in each variation's panel (`woocommerce_variation_options_pricing`). It is skipped for unsupported products, new products, and variations with an "Any …" attribute. The copy script and styles are inline, with no build step.
+`Admin\Product` (`includes/admin/product.php`) shows the read-only Buy Now link (`Helper::get_buy_now_url()`) with a Copy button: in the General tab for simple products (`show_if_simple`) and in each variation's panel (`woocommerce_variation_options_pricing`). It is skipped for unsupported and new products. A variation with an "Any …" attribute gets a hint with the names of the attributes the customer chooses on the product page; its link leaves them out, so WooCommerce shows its own "required field" error there. The copy script and styles are inline, with no build step.
 
 ### Settings
 

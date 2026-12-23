@@ -59,12 +59,30 @@ class Product {
 			return;
 		}
 
-		// A link can't choose an "Any …" attribute, so it would not start Buy Now.
-		if ( in_array( '', $product->get_variation_attributes(), true ) ) {
-			return;
+		$this->field_html( Helper::get_buy_now_url( $product ), 'form-row form-row-full', $this->any_attributes_hint( $product ) );
+	}
+
+	/**
+	 * Hint for a variation with "Any …" attributes: a link can't choose them, so the customer does.
+	 *
+	 * @param \WC_Product_Variation $variation Variation.
+	 * @return string Empty when the variation sets every attribute.
+	 */
+	protected function any_attributes_hint( $variation ) {
+		$labels = array();
+
+		foreach ( $variation->get_variation_attributes( false ) as $name => $value ) {
+			if ( '' === $value ) {
+				$labels[] = wc_attribute_label( $name, $variation );
+			}
 		}
 
-		$this->field_html( Helper::get_buy_now_url( $product ), 'form-row form-row-full' );
+		if ( ! $labels ) {
+			return '';
+		}
+
+		/* translators: %s: list of attribute names, for example "Size and Color". */
+		return sprintf( __( 'Customers choose these on the product page: %s.', 'wcboost-buy-now' ), wc_format_list_of_items( $labels ) );
 	}
 
 	/**
@@ -87,8 +105,9 @@ class Product {
 	 *
 	 * @param string $url     Buy Now link.
 	 * @param string $classes Classes of the field wrapper.
+	 * @param string $hint    Optional. Text shown under the field.
 	 */
-	protected function field_html( $url, $classes ) {
+	protected function field_html( $url, $classes, $hint = '' ) {
 		if ( ! $url ) {
 			return;
 		}
@@ -100,6 +119,9 @@ class Product {
 				<input type="text" class="short wcboost-buy-now-link__url" readonly value="<?php echo esc_url( $url ); ?>" title="<?php esc_attr_e( 'Customers who open this link go straight to the checkout with this product.', 'wcboost-buy-now' ); ?>" aria-label="<?php esc_attr_e( 'Buy Now link', 'wcboost-buy-now' ); ?>" />
 				<button type="button" class="button wcboost-buy-now-link__copy"><?php esc_html_e( 'Copy', 'wcboost-buy-now' ); ?></button>
 			</span>
+			<?php if ( $hint ) : ?>
+				<span class="description wcboost-buy-now-link__hint"><?php echo esc_html( $hint ); ?></span>
+			<?php endif; ?>
 		</p>
 		<?php
 	}
