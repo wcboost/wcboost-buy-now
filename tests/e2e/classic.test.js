@@ -1,7 +1,7 @@
 /**
  * Buy Now with the classic (shortcode) cart and checkout.
  */
-const { BASE, loadIds, site, cart, addToCart, buyNow, login, receivedOrderId, createReporter } = require( './lib/helpers' );
+const { BASE, loadIds, site, cart, addToCart, buyNow, login, receivedOrderId, restoreNotice, createReporter } = require( './lib/helpers' );
 
 async function reviewItems( page ) {
 	await page.waitForSelector( '#order_review .cart_item' );
@@ -45,8 +45,23 @@ module.exports = async function ( browser ) {
 		t.check( 'no "added to your cart" message', ! /has been added to your cart/.test( html ) );
 		await t.checkCart( 'reading the cart via REST does not end Buy Now', page, { Bravo: 1 } );
 		await page.goto( `${ BASE }/?post_type=product` );
+		t.check( 'restore notice after leaving checkout', 'Your 2 saved items are back in your cart.' === await restoreNotice( page ), await restoreNotice( page ) );
 		await t.checkCart( 'saved cart restored after leaving checkout', page, { Alpha: 2 } );
+		await page.goto( `${ BASE }/?post_type=product` );
+		t.check( 'restore notice shown only once', '' === await restoreNotice( page ) );
 	}
+
+	// The restore notice can be turned off.
+	site( 'wcboost_buy_now_restore_notice', 'no' );
+	{
+		const page = await newPage();
+		await addToCart( page, ids.a, 1 );
+		await buyNow( page, ids.b, ids );
+		await page.goto( `${ BASE }/?post_type=product` );
+		t.check( 'no restore notice when turned off', '' === await restoreNotice( page ) );
+		await t.checkCart( 'saved cart still restored with the notice off', page, { Alpha: 1 } );
+	}
+	site( 'wcboost_buy_now_restore_notice', 'yes' );
 
 	// Merge mode keeps the Buy Now product.
 	site( 'wcboost_buy_now_abandon_action', 'merge' );
@@ -68,8 +83,11 @@ module.exports = async function ( browser ) {
 		await placeOrder( page );
 		await page.waitForURL( /order-received/ );
 		t.check( 'Buy Now order marked with order meta', site( 'order-meta', receivedOrderId( page ) ) === 'yes', page.url() );
+		let notice = await restoreNotice( page );
 		await t.checkCart( 'saved cart restored after the order', page, { Alpha: 3 } );
 		await page.goto( `${ BASE }/?post_type=product` );
+		notice = notice || ( await restoreNotice( page ) );
+		t.check( 'restore notice after the order (thank-you page or next page)', 'Your 3 saved items are back in your cart.' === notice, notice );
 		await t.checkCart( 'cart still correct after browsing on', page, { Alpha: 3 } );
 	}
 
@@ -166,6 +184,7 @@ module.exports = async function ( browser ) {
 		await page.goto( `${ BASE }/?wcboost-buy-now=${ ids.c }` );
 		await page.waitForURL( new RegExp( `page_id=${ ids.checkout }` ) );
 		await t.checkCart( 'second Buy Now has only the new product', page, { Charlie: 1 } );
+		t.check( 'no restore notice on a chained Buy Now checkout', '' === await restoreNotice( page ), await restoreNotice( page ) );
 		await page.goto( `${ BASE }/?post_type=product` );
 		await t.checkCart( 'original cart intact after chained Buy Now', page, { Alpha: 2 } );
 	}

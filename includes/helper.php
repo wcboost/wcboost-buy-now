@@ -43,6 +43,7 @@ class Helper {
 			'wcboost_buy_now_loop_enable'     => 'no',
 			'wcboost_buy_now_abandon_action'  => self::ABANDON_RESTORE,
 			'wcboost_buy_now_checkout_notice' => 'yes',
+			'wcboost_buy_now_restore_notice'  => 'yes',
 		);
 	}
 

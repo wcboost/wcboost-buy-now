@@ -72,6 +72,15 @@ async function login( page, user = 'customer', redirect = '' ) {
 }
 
 /**
+ * Text of the "Your N saved items are back in your cart." notice on the page, or ''.
+ */
+async function restoreNotice( page ) {
+	const text = await page.textContent( 'body' );
+	const match = /Your \d+ saved items? (?:is|are) back in your cart\./.exec( text || '' );
+	return match ? match[ 0 ] : '';
+}
+
+/**
  * Minimal assertion collector so the suites run with plain Node + Playwright.
  */
 function createReporter( suite ) {
@@ -92,4 +101,4 @@ function createReporter( suite ) {
 	};
 }
 
-module.exports = { BASE, PORT, ENV_DIR, WP_DIR, loadIds, site, receivedOrderId, cart, sameCart, addToCart, buyNow, login, createReporter };
+module.exports = { BASE, PORT, ENV_DIR, WP_DIR, loadIds, site, receivedOrderId, cart, sameCart, addToCart, buyNow, login, restoreNotice, createReporter };

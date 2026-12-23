@@ -137,12 +137,13 @@ class Saved_Cart {
 	 * Put the saved cart back.
 	 *
 	 * @param bool $keep_current Whether to keep the current cart items (the Buy Now items) in the restored cart.
+	 * @return int Number of saved items (by quantity) that are back in the cart.
 	 */
 	public function restore( $keep_current = false ) {
 		$state = $this->get_state();
 
 		if ( ! $state || ! WC()->cart ) {
-			return;
+			return 0;
 		}
 
 		$cart = WC()->cart;
@@ -183,6 +184,28 @@ class Saved_Cart {
 		$cart->persistent_cart_update();
 
 		do_action( 'wcboost_buy_now_cart_restored', $state, $keep_current );
+
+		return self::count_restored_items( (array) $state['cart'], $cart->get_cart() );
+	}
+
+	/**
+	 * Count the saved items that are back in the cart. Items that failed validation (deleted,
+	 * out of stock) are not counted, and Buy Now items kept in the cart are not counted either.
+	 *
+	 * @param array $saved Saved cart items, keyed by cart item key.
+	 * @param array $cart  Cart items after the restore, keyed by cart item key.
+	 * @return int
+	 */
+	public static function count_restored_items( $saved, $cart ) {
+		$count = 0;
+
+		foreach ( $saved as $key => $item ) {
+			if ( isset( $cart[ $key ]['quantity'], $item['quantity'] ) ) {
+				$count += min( (int) $item['quantity'], (int) $cart[ $key ]['quantity'] );
+			}
+		}
+
+		return $count;
 	}
 
 	/**

@@ -15,6 +15,7 @@ $wcboost_buy_now_options = array(
 	'wcboost_buy_now_loop_enable',
 	'wcboost_buy_now_abandon_action',
 	'wcboost_buy_now_checkout_notice',
+	'wcboost_buy_now_restore_notice',
 );
 
 foreach ( $wcboost_buy_now_options as $wcboost_buy_now_option ) {

@@ -135,6 +135,13 @@ class Settings {
 				'default' => $defaults['wcboost_buy_now_checkout_notice'],
 			),
 			array(
+				'id'      => 'wcboost_buy_now_restore_notice',
+				'type'    => 'checkbox',
+				'title'   => __( 'Cart restored notice', 'wcboost-buy-now' ),
+				'desc'    => __( 'Tell customers when their saved items are back in the cart', 'wcboost-buy-now' ),
+				'default' => $defaults['wcboost_buy_now_restore_notice'],
+			),
+			array(
 				'id'   => 'wcboost_buy_now_cart_options',
 				'type' => 'sectionend',
 			),
