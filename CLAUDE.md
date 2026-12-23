@@ -68,6 +68,7 @@ Details that are easy to break:
 
 - `Frontend` outputs the automatic button inside the add-to-cart form, the optional shop loop link (simple products only), and the checkout notice for both the classic checkout and the Checkout block.
 - `Blocks` registers `wcboost/buy-now-button` as a dynamic block (`save` returns null, PHP renders it). On the page of its own product it renders a `<button>` outside the form, and the script finds that product's form and submits it. Anywhere else it renders a link: a direct Buy Now URL for simple products, the product page for the rest.
+- `Button::render()` (`includes/button.php`) builds the markup of the block and of the `[wcboost_buy_now]` shortcode (`includes/shortcode.php`), so the two stay identical. Callers filter the classes and pass the attribute builder (`get_block_wrapper_attributes` for the block).
 - When the current block template contains the block, `Frontend::single_button()` skips the automatic button (`Blocks::current_template_has_block()`).
 - `assets/js/buy-now.js` (jQuery) submits the form with `HTMLFormElement.prototype.submit` on purpose, to bypass the AJAX add-to-cart handlers themes attach to the form. It also mirrors WooCommerce's variation events to disable the buttons until a variation is chosen.
 - The block's `style` and `viewScript` in `block.json` are the `wcboost-buy-now` handles registered by `Frontend::register_assets()` on `init` at priority 5, before the block is registered.

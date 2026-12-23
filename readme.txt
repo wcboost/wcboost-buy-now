@@ -31,6 +31,7 @@ WCBoost - Buy Now works differently:
 * Buy Now Button block for the block editor and Site Editor: place it in the single product template, inside a Product Collection, or on any page with a chosen product.
 * Turn Buy Now off for a single product with the "Disable Buy Now" checkbox on its edit screen. The button, the block and Buy Now links all respect it, and variations follow their parent product.
 * Each product's Buy Now link, with a Copy button, on the product edit screen (simple products and each variation).
+* `[wcboost_buy_now]` shortcode for page builders and the classic editor.
 * Supports both the classic checkout and the Checkout block.
 * A "Your saved items are back in your cart" notice, with a View cart button, once the saved cart is put back (can be turned off).
 * Logged-in customers: their account cart is protected too, even if they log in during checkout.
@@ -49,6 +50,12 @@ Add the **Buy Now Button** block from the WooCommerce category of the block inse
 * In the single product template, the block uses the product page's add-to-cart form, so the selected quantity and variation are bought. When the template contains the block, the automatic button inside the add-to-cart form is not added.
 * Inside a Product Collection, or on any page with a product selected in the block settings, the block buys simple products directly and links other products to their product page.
 * The block supports colors, typography, spacing, border, shadow, custom text and a full width option.
+
+= Shortcode =
+
+`[wcboost_buy_now id="123" text="Buy it now" quantity="2" class="my-class"]`
+
+All attributes are optional. Without `id`, the shortcode uses the current product. It works like the block: on the product's own page it uses the add-to-cart form, elsewhere it buys simple products directly (with `quantity`) and links other products to their product page.
 
 == Frequently Asked Questions ==
 
@@ -81,6 +88,7 @@ Filters:
 * `wcboost_buy_now_button_text`, `wcboost_buy_now_button_classes`, `wcboost_buy_now_single_button_html`, `wcboost_buy_now_loop_button_html`, `wcboost_buy_now_show_loop_button`
 * `wcboost_buy_now_block_button_html( $html, $product, $attributes, $on_product_page )`
 * `wcboost_buy_now_url( $url, $product, $qty )` — the direct Buy Now link built by `Helper::get_buy_now_url()`.
+* `wcboost_buy_now_shortcode_html( $html, $product, $atts )` — output of the `[wcboost_buy_now]` shortcode.
 * `wcboost_buy_now_template_has_block( $has_block )` — whether to skip the automatic button because the template has the block.
 * `wcboost_buy_now_restore_cart_items`, `wcboost_buy_now_restore_coupons`
 * `wcboost_buy_now_checkout_notice`

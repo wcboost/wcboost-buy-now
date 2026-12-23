@@ -64,6 +64,7 @@ error in `debug.log` mentions the plugin.
 - Block in the single product template: replaces the automatic button, uses the form quantity, follows the variation selection
 - Automatic button comes back when the template has no block
 - Block on a page with a selected product: direct link for simple products, product page link for variable products, nothing for external products, custom text
+- `[wcboost_buy_now]` shortcode on a page: same links as the block, custom text and class, `quantity` in the direct link, stylesheet enqueued
 - Editor: block registered, renders in the canvas, product picker shows the selected product, no JavaScript errors
 
 ## Fixtures

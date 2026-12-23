@@ -29,6 +29,8 @@ class Button {
 	 *
 	 *     @type string   $text       Button text. Default: the text from the settings.
 	 *     @type string[] $classes    CSS classes, already filtered by the caller.
+	 *     @type int      $quantity   Quantity for the direct Buy Now link of a simple product. Default 1.
+	 *                                On the product's own page the form's quantity is used instead.
 	 *     @type callable $attributes Turns an array of HTML attributes into a string.
 	 *                                Default: Button::attributes().
 	 * }
@@ -46,13 +48,14 @@ class Button {
 			array(
 				'text'       => '',
 				'classes'    => array(),
+				'quantity'   => 1,
 				'attributes' => array( __CLASS__, 'attributes' ),
 			)
 		);
 
 		$text       = '' !== (string) $args['text'] ? $args['text'] : Helper::get_button_text( $product );
 		$classes    = implode( ' ', (array) $args['classes'] );
-		$direct_url = Helper::get_buy_now_url( $product );
+		$direct_url = Helper::get_buy_now_url( $product, max( 1, absint( $args['quantity'] ) ) );
 
 		if ( self::is_on_product_page( $product ) ) {
 			// The script finds the product's add-to-cart form and submits it, or follows the fallback URL.
