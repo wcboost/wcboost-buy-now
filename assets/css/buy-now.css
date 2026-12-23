@@ -24,6 +24,11 @@
 	margin-top: 0.5em;
 }
 
+/* [wcboost_buy_now] shortcode. */
+.wcboost-buy-now-shortcode .wcboost-buy-now-button.button {
+	margin-left: 0;
+}
+
 /* "Replace" mode: hide the Add to cart button in forms that have the Buy Now button. */
 .wcboost-buy-now--replace form.cart:has(.wcboost-buy-now-button) .single_add_to_cart_button {
 	display: none !important;

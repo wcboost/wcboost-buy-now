@@ -103,6 +103,29 @@ module.exports = async function ( browser ) {
 		await t.checkCart( 'saved cart restored', page, { Alpha: 1 } );
 	}
 
+	// [wcboost_buy_now] shortcode on a regular page: same renderer as the block.
+	{
+		const content = [
+			`[wcboost_buy_now id="${ ids.b }" text="Shortcode Bravo" quantity="2" class="my-class"]`,
+			`[wcboost_buy_now id="${ ids.v }"]`,
+			`[wcboost_buy_now id="${ ids.e }"]`,
+			'[wcboost_buy_now]',
+		].join( '\n\n' );
+		const pageId = site( 'block-page', content );
+		const page = await newPage();
+		await addToCart( page, ids.a, 1 );
+		await page.goto( `${ BASE }/?page_id=${ pageId }` );
+		const links = await page.$$eval( '.wcboost-buy-now-shortcode a.wcboost-buy-now-button--shortcode', ( els ) => els.map( ( e ) => ( { text: e.textContent, href: e.getAttribute( 'href' ), custom: e.classList.contains( 'my-class' ) } ) ) );
+		t.check( 'shortcode renders links for the simple and variable products only', links.length === 2, links );
+		t.check( 'shortcode text, class and quantity', links[ 0 ] && links[ 0 ].text === 'Shortcode Bravo' && links[ 0 ].custom && /quantity=2/.test( links[ 0 ].href ), links[ 0 ] );
+		t.check( 'shortcode variable product links to the product page', links[ 1 ] && ! /wcboost-buy-now=/.test( links[ 1 ].href ), links[ 1 ] );
+		t.check( 'shortcode enqueues the stylesheet', await page.$( 'link#wcboost-buy-now-css' ) !== null );
+		await Promise.all( [ page.waitForURL( checkoutUrl( ids ) ), page.click( '.wcboost-buy-now-shortcode a >> nth=0' ) ] );
+		await t.checkCart( 'shortcode bought the product with its quantity', page, { Bravo: 2 } );
+		await page.goto( `${ BASE }/?post_type=product` );
+		await t.checkCart( 'saved cart restored', page, { Alpha: 1 } );
+	}
+
 	// Editor: the block is registered and can be inserted without errors.
 	{
 		const page = await newPage();

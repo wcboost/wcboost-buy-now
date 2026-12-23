@@ -34,6 +34,11 @@ class Handler {
 	const TOKEN_FIELD = 'wcboost_buy_now_token';
 
 	/**
+	 * Order meta key marking orders placed through Buy Now.
+	 */
+	const ORDER_META = '_wcboost_buy_now';
+
+	/**
 	 * Saved cart storage.
 	 *
 	 * @var Saved_Cart
@@ -141,7 +146,8 @@ class Handler {
 
 		// A previous Buy Now was not finished (eg. the customer used the browser Back button).
 		if ( $this->is_active() ) {
-			$this->resolve( 'abandoned' );
+			// No "items are back" notice: the cart is saved again right away.
+			$this->resolve( 'abandoned', false );
 		}
 
 		$this->saved_cart->start();
@@ -286,9 +292,10 @@ class Handler {
 	/**
 	 * Finish the Buy Now checkout and put the saved cart back.
 	 *
-	 * @param string $reason Either "completed" or "abandoned".
+	 * @param string $reason      Either "completed" or "abandoned".
+	 * @param bool   $show_notice Whether to tell the customer that the saved items are back.
 	 */
-	public function resolve( $reason ) {
+	public function resolve( $reason, $show_notice = true ) {
 		$state = $this->saved_cart->get_state();
 
 		if ( ! $state ) {
@@ -303,13 +310,56 @@ class Handler {
 
 		$keep_item = (bool) apply_filters( 'wcboost_buy_now_keep_items', $keep_item, $reason, $state );
 
-		$this->saved_cart->restore( $keep_item );
+		$restored = $this->saved_cart->restore( $keep_item );
+
+		if ( $show_notice ) {
+			$this->add_restore_notice( $restored, $reason );
+		}
 
 		do_action( 'wcboost_buy_now_resolved', $reason, $state );
 	}
 
 	/**
-	 * Record the order placed during Buy Now.
+	 * Tell the customer that their saved items are back in the cart.
+	 *
+	 * @param int    $count  Number of saved items back in the cart.
+	 * @param string $reason Either "completed" or "abandoned".
+	 */
+	protected function add_restore_notice( $count, $reason ) {
+		if ( $count < 1 || ! wc_string_to_bool( Helper::get_option( 'restore_notice' ) ) || ! function_exists( 'wc_add_notice' ) ) {
+			return;
+		}
+
+		$message = sprintf(
+			'<a href="%s" class="button wc-forward">%s</a> %s',
+			esc_url( wc_get_cart_url() ),
+			esc_html__( 'View cart', 'wcboost-buy-now' ),
+			esc_html(
+				sprintf(
+					/* translators: %d: number of saved cart items */
+					_n( 'Your %d saved item is back in your cart.', 'Your %d saved items are back in your cart.', $count, 'wcboost-buy-now' ),
+					$count
+				)
+			)
+		);
+
+		/**
+		 * Filters the notice shown when the saved cart is put back. Return an empty string to skip it.
+		 *
+		 * @param string $message Notice HTML.
+		 * @param int    $count   Number of saved items back in the cart.
+		 * @param string $reason  Either "completed" or "abandoned".
+		 */
+		$message = apply_filters( 'wcboost_buy_now_restore_notice', $message, $count, $reason );
+
+		if ( $message && ! wc_has_notice( $message, 'notice' ) ) {
+			wc_add_notice( $message, 'notice' );
+		}
+	}
+
+	/**
+	 * Record the order placed during Buy Now, and mark it with the `_wcboost_buy_now` order meta.
+	 * Runs for the classic checkout (order ID) and the Checkout block (order object).
 	 *
 	 * @param int|\WC_Order $order Order ID or object.
 	 */
@@ -318,9 +368,17 @@ class Handler {
 			return;
 		}
 
-		$order_id = $order instanceof \WC_Order ? $order->get_id() : absint( $order );
+		$order = $order instanceof \WC_Order ? $order : wc_get_order( absint( $order ) );
 
-		$this->saved_cart->update( 'order_id', $order_id );
+		if ( ! $order ) {
+			return;
+		}
+
+		$this->saved_cart->update( 'order_id', $order->get_id() );
+
+		// Through the order object so it works with HPOS and the posts table alike.
+		$order->update_meta_data( self::ORDER_META, 'yes' );
+		$order->save();
 	}
 
 	/**
