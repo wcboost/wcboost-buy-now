@@ -78,6 +78,10 @@ Details that are easy to break:
 
 The General tab also has the "Disable Buy Now" checkbox (`hide_if_external`), with the tab made visible for grouped products through `woocommerce_product_data_tabs`, saved on `woocommerce_admin_process_product_object` as product meta `_wcboost_buy_now_disabled` = `yes` (`Helper::DISABLED_META`; deleted when unchecked, and on uninstall). `Helper::is_product_disabled()` reads it (variations read their parent) and `Helper::is_product_supported()` calls it, so every button, the block, links and `Handler::start()` follow it.
 
+### Orders screen
+
+`Handler::record_order()` marks the Buy Now order with order meta `_wcboost_buy_now` = `yes` (`Handler::ORDER_META`). `Admin\Orders` (`includes/admin/orders.php`) adds a "Buy Now orders" dropdown to the Orders screen and limits the list with a meta query, for HPOS (`woocommerce_order_list_table_*`) and for the legacy posts screen (`restrict_manage_posts` + `request`).
+
 ### Settings
 
 `Admin\Settings` adds a section under WooCommerce > Settings > Products > Buy Now. Option names are `wcboost_buy_now_*`, defaults live in `Helper::defaults()`, and code reads them with `Helper::get_option( 'name_without_prefix' )`. A new option must also be added to the list in `uninstall.php`.
