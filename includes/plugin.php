@@ -91,6 +91,7 @@ final class Plugin {
 		require_once __DIR__ . '/saved-cart.php';
 		require_once __DIR__ . '/handler.php';
 		require_once __DIR__ . '/frontend.php';
+		require_once __DIR__ . '/button.php';
 		require_once __DIR__ . '/blocks.php';
 
 		if ( is_admin() ) {
