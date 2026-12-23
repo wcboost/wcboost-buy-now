@@ -25,6 +25,11 @@ class Helper {
 	const ABANDON_MERGE = 'merge';
 
 	/**
+	 * Product meta that turns Buy Now off for one product (`yes` when turned off).
+	 */
+	const DISABLED_META = '_wcboost_buy_now_disabled';
+
+	/**
 	 * Default option values.
 	 *
 	 * @return array
@@ -131,8 +136,31 @@ class Helper {
 		}
 
 		$unsupported = apply_filters( 'wcboost_buy_now_unsupported_product_types', array( 'external' ) );
-		$supported   = ! $product->is_type( $unsupported );
+		$supported   = ! $product->is_type( $unsupported ) && ! self::is_product_disabled( $product );
 
 		return (bool) apply_filters( 'wcboost_buy_now_is_product_supported', $supported, $product );
+	}
+
+	/**
+	 * Whether Buy Now is turned off for a product on its edit screen.
+	 * Variations follow their parent product.
+	 *
+	 * @param \WC_Product $product Product object.
+	 * @return bool
+	 */
+	public static function is_product_disabled( $product ) {
+		if ( ! $product instanceof \WC_Product ) {
+			return false;
+		}
+
+		$parent = $product;
+
+		if ( $product->is_type( 'variation' ) && $product->get_parent_id() ) {
+			$parent = wc_get_product( $product->get_parent_id() );
+		}
+
+		$disabled = $parent instanceof \WC_Product && 'yes' === $parent->get_meta( self::DISABLED_META );
+
+		return (bool) apply_filters( 'wcboost_buy_now_is_product_disabled', $disabled, $product );
 	}
 }

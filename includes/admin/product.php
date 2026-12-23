@@ -12,8 +12,10 @@ use WCBoost\BuyNow\Helper;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Shows the product's Buy Now link, with a Copy button, on the product edit screen:
- * in the General tab for simple products, and in each variation's panel.
+ * Buy Now options on the product edit screen:
+ * - a "Disable Buy Now" checkbox in the General tab;
+ * - the product's Buy Now link, with a Copy button, in the General tab for simple products
+ *   and in each variation's panel.
  */
 class Product {
 
@@ -26,9 +28,64 @@ class Product {
 	 * Constructor.
 	 */
 	public function __construct() {
+		add_filter( 'woocommerce_product_data_tabs', array( $this, 'show_general_tab_for_grouped' ) );
+		add_action( 'woocommerce_product_options_general_product_data', array( $this, 'disable_field' ), 5 );
+		add_action( 'woocommerce_admin_process_product_object', array( $this, 'save' ) );
 		add_action( 'woocommerce_product_options_general_product_data', array( $this, 'product_link_field' ) );
 		add_action( 'woocommerce_variation_options_pricing', array( $this, 'variation_link_field' ), 10, 3 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
+	}
+
+	/**
+	 * WooCommerce hides the General tab for grouped products, because they have no price of their own.
+	 * Show it, so "Disable Buy Now" can be reached for them too. The other fields of the tab stay hidden.
+	 *
+	 * @param array $tabs Product data tabs.
+	 * @return array
+	 */
+	public function show_general_tab_for_grouped( $tabs ) {
+		if ( isset( $tabs['general']['class'] ) ) {
+			$tabs['general']['class'] = array_values( array_diff( (array) $tabs['general']['class'], array( 'hide_if_grouped' ) ) );
+		}
+
+		return $tabs;
+	}
+
+	/**
+	 * "Disable Buy Now" checkbox in the General tab. External products never have Buy Now, so the
+	 * checkbox is hidden for them (hide_if_external).
+	 */
+	public function disable_field() {
+		global $product_object;
+
+		echo '<div class="options_group hide_if_external wcboost-buy-now-product-options">';
+
+		woocommerce_wp_checkbox(
+			array(
+				'id'          => Helper::DISABLED_META,
+				'value'       => $product_object instanceof \WC_Product ? $product_object->get_meta( Helper::DISABLED_META ) : '',
+				'cbvalue'     => 'yes',
+				'label'       => __( 'Disable Buy Now', 'wcboost-buy-now' ),
+				'description' => __( 'Hide the Buy Now button for this product and ignore Buy Now links to it.', 'wcboost-buy-now' ),
+			)
+		);
+
+		echo '</div>';
+	}
+
+	/**
+	 * Save the "Disable Buy Now" option. WooCommerce checks the nonce and the user's capability
+	 * before this action runs.
+	 *
+	 * @param \WC_Product $product Product being saved.
+	 */
+	public function save( $product ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked by WooCommerce before woocommerce_admin_process_product_object.
+		if ( isset( $_POST[ Helper::DISABLED_META ] ) && 'yes' === sanitize_text_field( wp_unslash( $_POST[ Helper::DISABLED_META ] ) ) ) {
+			$product->update_meta_data( Helper::DISABLED_META, 'yes' );
+		} else {
+			$product->delete_meta_data( Helper::DISABLED_META );
+		}
 	}
 
 	/**

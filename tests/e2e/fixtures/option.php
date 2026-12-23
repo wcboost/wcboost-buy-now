@@ -5,6 +5,8 @@
  * Commands:
  *   checkout-mode classic|blocks   Switch the cart & checkout pages between shortcodes and blocks.
  *   reset-customer                 Empty the cart and sessions of the "customer" account.
+ *   product-meta "<id> <key> [v]"  Print a product meta value, after setting it when a value is given.
+ *   product-meta-delete "<id> <key>"  Delete a product meta value.
  *   block-template on|off          Add the Buy Now Button block to the single product template (or remove the override).
  *   block-page <content>           Create a page with the given block content, prints its ID.
  *   buy-now-url "<id> [qty]"       Print Helper::get_buy_now_url() for a product or variation.
@@ -40,6 +42,20 @@ if ( 'reset-customer' === $command ) {
 	delete_user_meta( $user->ID, '_woocommerce_load_saved_cart_after_login' );
 	delete_user_meta( $user->ID, '_wcboost_buy_now_state_' . get_current_blog_id() );
 	$wpdb->delete( $wpdb->prefix . 'woocommerce_sessions', array( 'session_key' => (string) $user->ID ) );
+	exit( 0 );
+}
+
+if ( 'product-meta' === $command || 'product-meta-delete' === $command ) {
+	$args    = explode( ' ', $value, 3 );
+	$product = wc_get_product( absint( $args[0] ) );
+	if ( 'product-meta-delete' === $command ) {
+		$product->delete_meta_data( $args[1] );
+		$product->save();
+	} elseif ( isset( $args[2] ) ) {
+		$product->update_meta_data( $args[1], $args[2] );
+		$product->save();
+	}
+	echo (string) wc_get_product( absint( $args[0] ) )->get_meta( $args[1] );
 	exit( 0 );
 }
 

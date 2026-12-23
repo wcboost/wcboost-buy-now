@@ -29,6 +29,7 @@ WCBoost - Buy Now works differently:
 * Works with simple, variable and grouped products, and product add-ons that use WooCommerce's standard add-to-cart process.
 * Optional Buy Now button on shop and archive pages (simple products).
 * Buy Now Button block for the block editor and Site Editor: place it in the single product template, inside a Product Collection, or on any page with a chosen product.
+* Turn Buy Now off for a single product with the "Disable Buy Now" checkbox on its edit screen. The button, the block and Buy Now links all respect it, and variations follow their parent product.
 * Each product's Buy Now link, with a Copy button, on the product edit screen (simple products and each variation).
 * Supports both the classic checkout and the Checkout block.
 * Logged-in customers: their account cart is protected too, even if they log in during checkout.
@@ -74,6 +75,7 @@ Filters:
 * `wcboost_buy_now_excluded_page_ids( $ids )` — pages that don't abandon the checkout.
 * `wcboost_buy_now_is_product_supported( $supported, $product )`
 * `wcboost_buy_now_unsupported_product_types( $types )`
+* `wcboost_buy_now_is_product_disabled( $disabled, $product )` — whether Buy Now is turned off for a product on its edit screen.
 * `wcboost_buy_now_button_text`, `wcboost_buy_now_button_classes`, `wcboost_buy_now_single_button_html`, `wcboost_buy_now_loop_button_html`, `wcboost_buy_now_show_loop_button`
 * `wcboost_buy_now_block_button_html( $html, $product, $attributes, $on_product_page )`
 * `wcboost_buy_now_url( $url, $product, $qty )` — the direct Buy Now link built by `Helper::get_buy_now_url()`.
