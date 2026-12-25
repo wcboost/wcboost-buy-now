@@ -7,6 +7,9 @@
  *   reset-customer                 Empty the cart and sessions of the "customer" account.
  *   product-meta "<id> <key> [v]"  Print a product meta value, after setting it when a value is given.
  *   product-meta-delete "<id> <key>"  Delete a product meta value.
+ *   product-category "<id> <name>"  Add a product to a category, created when missing. Prints the category ID.
+ *   product-category-delete <category id>  Delete a product category.
+ *   excluded-categories "[id] [id]"  Set the "Excluded categories" setting. No value: back to the default.
  *   block-template on|off          Add the Buy Now Button block to the single product template (or remove the override).
  *   block-template new-form        Single product template with the newer Add to Cart + Options block instead of the classic form.
  *   block-template new-form-block  Same, with the Buy Now Button block under it.
@@ -60,6 +63,32 @@ if ( 'product-meta' === $command || 'product-meta-delete' === $command ) {
 		$product->save();
 	}
 	echo (string) wc_get_product( absint( $args[0] ) )->get_meta( $args[1] );
+	exit( 0 );
+}
+
+if ( 'product-category' === $command ) {
+	$args     = explode( ' ', $value, 2 );
+	$category = term_exists( $args[1], 'product_cat' );
+	$category = $category ? $category : wp_insert_term( $args[1], 'product_cat' );
+	$product  = wc_get_product( absint( $args[0] ) );
+	$product->set_category_ids( array_merge( $product->get_category_ids(), array( (int) $category['term_id'] ) ) );
+	$product->save();
+	echo (int) $category['term_id'];
+	exit( 0 );
+}
+
+if ( 'product-category-delete' === $command ) {
+	wp_delete_term( absint( $value ), 'product_cat' );
+	exit( 0 );
+}
+
+if ( 'excluded-categories' === $command ) {
+	if ( '' === $value ) {
+		delete_option( 'wcboost_buy_now_excluded_categories' );
+	} else {
+		// Strings, like the settings screen saves them.
+		update_option( 'wcboost_buy_now_excluded_categories', explode( ' ', $value ) );
+	}
 	exit( 0 );
 }
 
