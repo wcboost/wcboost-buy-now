@@ -36,14 +36,15 @@ class Helper {
 	 */
 	public static function defaults() {
 		return array(
-			'wcboost_buy_now_single_enable'   => 'yes',
-			'wcboost_buy_now_button_mode'     => 'add',
-			'wcboost_buy_now_button_position' => 'after',
-			'wcboost_buy_now_button_text'     => __( 'Buy now', 'wcboost-buy-now' ),
-			'wcboost_buy_now_loop_enable'     => 'no',
-			'wcboost_buy_now_abandon_action'  => self::ABANDON_RESTORE,
-			'wcboost_buy_now_checkout_notice' => 'yes',
-			'wcboost_buy_now_restore_notice'  => 'yes',
+			'wcboost_buy_now_single_enable'       => 'yes',
+			'wcboost_buy_now_button_mode'         => 'add',
+			'wcboost_buy_now_button_position'     => 'after',
+			'wcboost_buy_now_button_text'         => __( 'Buy now', 'wcboost-buy-now' ),
+			'wcboost_buy_now_loop_enable'         => 'no',
+			'wcboost_buy_now_excluded_categories' => array(),
+			'wcboost_buy_now_abandon_action'      => self::ABANDON_RESTORE,
+			'wcboost_buy_now_checkout_notice'     => 'yes',
+			'wcboost_buy_now_restore_notice'      => 'yes',
 		);
 	}
 
@@ -143,7 +144,7 @@ class Helper {
 	}
 
 	/**
-	 * Whether Buy Now is turned off for a product on its edit screen.
+	 * Whether Buy Now is turned off for a product, on its edit screen or by an excluded category.
 	 * Variations follow their parent product.
 	 *
 	 * @param \WC_Product $product Product object.
@@ -160,8 +161,35 @@ class Helper {
 			$parent = wc_get_product( $product->get_parent_id() );
 		}
 
-		$disabled = $parent instanceof \WC_Product && 'yes' === $parent->get_meta( self::DISABLED_META );
+		$disabled = $parent instanceof \WC_Product
+			&& ( 'yes' === $parent->get_meta( self::DISABLED_META ) || self::is_in_excluded_category( $parent ) );
 
 		return (bool) apply_filters( 'wcboost_buy_now_is_product_disabled', $disabled, $product );
+	}
+
+	/**
+	 * Whether a product is in one of the excluded categories, or in a subcategory of one
+	 * (the same way WooCommerce matches the categories of a coupon).
+	 *
+	 * @param \WC_Product $product Product object. Variations have no categories: pass their parent.
+	 * @return bool
+	 */
+	protected static function is_in_excluded_category( $product ) {
+		$excluded = array_filter( array_map( 'absint', (array) self::get_option( 'excluded_categories' ) ) );
+
+		if ( ! $excluded ) {
+			return false;
+		}
+
+		foreach ( $product->get_category_ids() as $category_id ) {
+			$category_ids   = get_ancestors( $category_id, 'product_cat', 'taxonomy' );
+			$category_ids[] = $category_id;
+
+			if ( array_intersect( $category_ids, $excluded ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }

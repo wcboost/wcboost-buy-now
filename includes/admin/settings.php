@@ -109,6 +109,18 @@ class Settings {
 				'desc_tip' => __( 'Only for simple products. Other product types need options selected on the product page.', 'wcboost-buy-now' ),
 			),
 			array(
+				'id'                => 'wcboost_buy_now_excluded_categories',
+				'type'              => 'multiselect',
+				'class'             => 'wc-enhanced-select',
+				'title'             => __( 'Excluded categories', 'wcboost-buy-now' ),
+				'desc'              => __( 'Turn Buy Now off for products in these categories and their subcategories.', 'wcboost-buy-now' ),
+				'default'           => $defaults['wcboost_buy_now_excluded_categories'],
+				'options'           => $this->get_category_options(),
+				'custom_attributes' => array(
+					'data-placeholder' => __( 'No categories', 'wcboost-buy-now' ),
+				),
+			),
+			array(
 				'id'   => 'wcboost_buy_now_button_options',
 				'type' => 'sectionend',
 			),
@@ -149,6 +161,24 @@ class Settings {
 		);
 
 		return apply_filters( 'wcboost_buy_now_settings', $settings );
+	}
+
+	/**
+	 * Product categories for the "Excluded categories" field.
+	 *
+	 * @return array Category names, keyed by term ID.
+	 */
+	protected function get_category_options() {
+		$categories = get_terms(
+			array(
+				'taxonomy'   => 'product_cat',
+				'hide_empty' => false,
+				'orderby'    => 'name',
+				'fields'     => 'id=>name',
+			)
+		);
+
+		return is_array( $categories ) ? $categories : array();
 	}
 
 	/**
