@@ -52,6 +52,7 @@ error in `debug.log` mentions the plugin.
 - Starting a second Buy Now keeps the original cart
 - Logging in at checkout moves the account cart into the saved cart
 - Grouped products, replace mode, external products (no button), shop page button
+- Disabled products and products in an excluded category: no button on the product or shop page, direct links leave the cart untouched
 
 **blocks.test.js**
 
